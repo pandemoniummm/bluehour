@@ -4,6 +4,12 @@
     "[java]": {
         "editor.defaultFormatter": "redhat.java"
     },
+    "[json]": {
+        "editor.formatOnSave": false
+    },
+    "[jsonc]": {
+        "editor.formatOnSave": false
+    },
 
     // 파일 네스팅 설정
     "explorer.fileNesting.enabled": true,
@@ -12,5 +18,8 @@
         "settings.gradle": "gradle.properties",
         "build.gradle": "build.gradle.kts",
         ".gitignore": ".gitattributes"
-    }
+    },
+
+    // Mac, Windows 간 호환성 최적화
+    "files.eol": "\n"
 }
