@@ -14,9 +14,11 @@ plugins {
 rootProject.name = "java_teamproject"
 include("app")
 
+// 훅 스크립트 본문은 .githooks/pre-commit 에 있다 (버전 관리 + PR 리뷰 대상).
+// 여기서는 그 파일을 .git/hooks/ 로 설치하는 역할만 한다.
+// git은 clone 시 훅을 가져오지 않으므로, 클론 후 첫 Gradle 실행이 설치 시점이 된다.
+// (JS의 `npm install` -> husky `prepare` 에 해당)
 gitHooks {
-    preCommit {
-        tasks("spotlessCheck", "checkstyleMain")
-    }
+    preCommit { from(file(".githooks/pre-commit")) }
     createHooks(true)
 }

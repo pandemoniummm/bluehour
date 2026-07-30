@@ -1,0 +1,57 @@
+#!/bin/sh
+#
+# pre-commit 훅 (JS의 husky + lint-staged 대응)
+#
+# 이 파일이 원본이다. gradle-pre-commit-git-hooks 플러그인이 Gradle 실행 시
+# .git/hooks/pre-commit 으로 설치한다.
+# 이 스크립트를 수정했다면 ./gradlew help 를 한 번 실행해 재설치할 것.
+#
+# 동작:
+#   1. 스테이징된 .java 가 없으면 즉시 통과 (Gradle을 띄우지 않음)
+#   2. 부분 스테이징이면 중단 (스테이징 안 한 변경이 딸려 들어가는 것 방지)
+#   3. spotlessApply 로 자동 포맷 후 재스테이징  -> prettier --write 대응
+#   4. checkstyle 위반이 있으면 커밋 중단          -> eslint 대응
+#
+# 참고: git 훅은 `git commit --no-verify` 로 우회된다. 최종 강제력은
+#       CI + GitHub branch protection 에서 나온다.
+
+set -e
+
+# 훅이 어느 디렉터리에서 호출되든 저장소 루트를 기준으로 동작시킨다.
+cd "$(git rev-parse --show-toplevel)"
+
+# 스테이징된 Java 파일만 대상으로 한다.
+staged=$(git diff --cached --name-only --diff-filter=ACMR -- '*.java')
+if [ -z "$staged" ]; then
+    exit 0
+fi
+
+# 파일명 목록은 개행으로만 분리한다 (경로에 공백이 있어도 안전).
+oldifs=$IFS
+IFS='
+'
+
+# --- 부분 스테이징 감지 ---------------------------------------------------
+# 스테이징된 파일에 unstaged 변경이 남아 있으면, 3번의 자동 포맷 + 재스테이징이
+# 스테이징하지 않은 작업까지 조용히 커밋해버린다. 그래서 진행하지 않고 멈춘다.
+partial=$(git diff --name-only -- $staged)
+IFS=$oldifs
+
+if [ -n "$partial" ]; then
+    echo "✗ 일부만 스테이징된 파일이 있어 커밋을 중단합니다:"
+    echo "$partial" | sed 's/^/      /'
+    echo ""
+    echo "  자동 포맷이 스테이징하지 않은 변경까지 커밋할 수 있습니다."
+    echo "  해결: git add <파일>  로 전체를 스테이징하거나,"
+    echo "        나머지 변경을 git stash 한 뒤 다시 커밋하세요."
+    exit 1
+fi
+
+# --- 포맷 자동 적용 후 재스테이징 (prettier --write) ----------------------
+./gradlew spotlessApply --quiet
+echo "$staged" | tr '\n' '\0' | xargs -0 git add --
+
+# --- 정적 분석 (eslint) ---------------------------------------------------
+# CI와 완전히 같은 검사다. 여기서 통과하면 CI에서도 통과한다.
+# 위반 시 set -e 로 여기서 커밋이 중단된다.
+./gradlew checkstyleMain checkstyleTest

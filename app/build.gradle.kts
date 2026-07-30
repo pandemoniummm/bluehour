@@ -59,5 +59,8 @@ spotless {
 
 checkstyle {
     toolVersion = "13.9.0"
-    isIgnoreFailures = true   // 처음엔 빌드 안 깨지게
+
+    // 위반이 있으면 빌드를 실패시킨다. 커밋 훅과 CI가 실제 게이트로 동작하는 근거.
+    // 규칙은 config/checkstyle/checkstyle.xml 하나뿐이고, 로컬과 CI가 이걸 똑같이 쓴다.
+    isIgnoreFailures = false
 }

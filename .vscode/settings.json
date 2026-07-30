@@ -1,8 +1,15 @@
 {
     // 코드 자동 정렬
     "editor.formatOnSave": true,
+
+    // Java 포매팅은 spotless(googleJavaFormat AOSP, 4칸)가 단일 소스다.
+    // redhat.java 내장 포매터는 Eclipse 스타일이라 결과가 달라서 끈다.
+    // 정렬은 `./gradlew spotlessApply`로 할 것.
+    "java.format.enabled": false,
     "[java]": {
-        "editor.defaultFormatter": "redhat.java"
+        "editor.formatOnSave": false,
+        "editor.tabSize": 4,
+        "editor.insertSpaces": true
     },
     "[json]": {
         "editor.formatOnSave": false
@@ -12,12 +19,13 @@
     },
 
     // 파일 네스팅 설정
+    // 주의: 네스팅은 같은 디렉터리 안에서만 동작한다.
+    // (gradle/ 하위의 libs.versions.toml 등은 루트 파일 밑으로 묶을 수 없다)
     "explorer.fileNesting.enabled": true,
     "explorer.fileNesting.patterns": {
         "gradlew": "gradlew.bat",
-        "settings.gradle": "gradle.properties",
-        "build.gradle": "build.gradle.kts",
-        ".gitignore": ".gitattributes"
+        "settings.gradle.kts": "gradle.properties",
+        ".gitignore": ".gitattributes, .editorconfig"
     },
 
     // Mac, Windows 간 호환성 최적화
