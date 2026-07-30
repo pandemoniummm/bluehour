@@ -18,14 +18,13 @@
         "editor.formatOnSave": false
     },
 
-    // 파일 네스팅 설정
-    // 주의: 네스팅은 같은 디렉터리 안에서만 동작한다.
-    // (gradle/ 하위의 libs.versions.toml 등은 루트 파일 밑으로 묶을 수 없다)
+    // 루트의 설정 파일들을 settings.gradle.kts 아래로 접어둔다.
+    // (JS 프로젝트에서 package.json 밑에 설정을 모아두는 것과 같다)
+    // 주의: 네스팅은 파일만 묶는다. 폴더(config/, .github/ 등)는 묶이지 않고 같은 디렉터리 안에서만 동작한다.
     "explorer.fileNesting.enabled": true,
+    "explorer.fileNesting.expand": false,
     "explorer.fileNesting.patterns": {
-        "gradlew": "gradlew.bat",
-        "settings.gradle.kts": "gradle.properties",
-        ".gitignore": ".gitattributes, .editorconfig"
+        "settings.gradle.kts": "gradle.properties, gradlew, gradlew.bat, .editorconfig, .gitattributes, .gitignore"
     },
 
     // Mac, Windows 간 호환성 최적화
