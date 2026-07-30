@@ -1,0 +1,5 @@
+# OS 상관없이 줄바꿈 강제 통일 (Win-Mac 호환성)
+* text=auto eol=lf
+gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary

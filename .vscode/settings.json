@@ -1,0 +1,16 @@
+{
+    // 코드 자동 정렬
+    "editor.formatOnSave": true,
+    "[java]": {
+        "editor.defaultFormatter": "redhat.java"
+    },
+
+    // 파일 네스팅 설정
+    "explorer.fileNesting.enabled": true,
+    "explorer.fileNesting.patterns": {
+        "gradlew": "gradlew.bat",
+        "settings.gradle": "gradle.properties",
+        "build.gradle": "build.gradle.kts",
+        ".gitignore": ".gitattributes"
+    }
+}
