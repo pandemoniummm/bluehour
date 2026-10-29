@@ -101,18 +101,19 @@ world.clearEvents();
 ## 8. 패키지 구조 (추천안)
 
 ```
-<기본 패키지>
+bluehour
 ├── engine/   지환: 게임 루프, 렌더러, 입력, 사운드, Persona
 ├── model/    량현: World, Floor, Building, Character, Robot, Trigger
 └── ui/       민지: 화면들, 단서 팝업, 자막, Effect 구현
 ```
 
-담당별로 나눠서 파일 충돌을 줄이는 게 목적이다. 기본 패키지 이름은 아직 `org.example`이고 정리할 때 정한다 ([TODO.md](../TODO.md)).
+담당별로 나눠서 파일 충돌을 줄이는 게 목적이다. 기본 패키지 이름은 `bluehour`로 정했다 (영문 소문자. 한글은 패키지명에 쓸 수 없다). 하위 패키지 구조는 아직 추천안이다.
 
 ## 9. 아직 정하지 않은 것
 
 - [ ] `WorldView` 인터페이스를 둘지, `World`에 getter만 둘지 (3번)
 - [x] 이벤트 목록 방식 확정 (4번): `ArrayList<GameEvent>`, 리스너는 쓰지 않음
-- [ ] 패키지 이름과 구조 확정 (8번)
+- [x] 기본 패키지 이름: `bluehour`
+- [ ] 하위 패키지 구조 확정 (8번)
 - [ ] 1인칭이 안 될 때의 `TopDownRenderer` 범위 (10주 차 끝 점검, [scope.md](scope.md))
 - [ ] 플레이어블을 지환 1인으로 줄일 때 `Character` 구조 변화 (11주 차)
