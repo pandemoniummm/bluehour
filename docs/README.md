@@ -18,6 +18,7 @@
 | [references.md](references.md) | 참고 작품과 가져온 요소 |
 | [design.md](design.md) | 설계: 한 프레임의 흐름, 원칙, 클래스 책임, 담당별 접점 |
 | [study.md](study.md) | 공부할 개념과 구현 기법 (샘플 코드 위치, 검색어) |
+| [wiki/](wiki/README.md) | 개발 교훈 (에러와 해결 기록) |
 
 ## 한눈에
 
