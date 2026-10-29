@@ -22,3 +22,11 @@ bin/
 
 # Mac 전용 시스템 파일 무시
 .DS_Store
+
+# 환경 변수와 비밀 정보. 저장소가 public이 돼도 올라가지 않게 한다
+.env
+.env.*
+!.env.example
+
+# 개인 메모 (팀과 공유하지 않는 할 일)
+TODO.local.md
