@@ -1,12 +1,25 @@
 {
   "recommendations": [
-    "vscjava.vscode-java-pack", // JDK 21
-    "vscjava.vscode-gradle", // 버전 관리
-    "ms-vsliveshare.vsliveshare", // 협업용
-    "SonarSource.sonarlint-vscode", // 실시간 코드 피드백 (선택)
-    "usernamehw.errorlens", // 인라인 에러 표시 (선택)
-    "mhutchie.git-graph", // Git 브랜치와 커밋 내역을 시각적인 그래프로 확인
-    "eamodio.gitlens", // 코드 라인별 작성자와 커밋 히스토리 즉시 추적
-    "github.vscode-github-actions" //  GitHub Actions 자동완성 및 문법 검사
+    // 필수: Java 개발 기본 묶음 (JDK 21 인식, 자동완성, 디버깅, Run 버튼)
+    "vscjava.vscode-java-pack",
+    // 필수: Gradle 작업(build, run, spotlessApply)을 패널에서 클릭으로 실행
+    "vscjava.vscode-gradle",
+
+    // 권장: checkstyle 위반을 코드에 밑줄로 표시 (ESLint 확장 역할). 커밋 훅과 CI가 같은 규칙을 강제한다
+    "shengchen.vscode-checkstyle",
+    // 권장: 에러와 경고 메시지를 줄 끝에 바로 표시
+    "usernamehw.errorlens",
+    // 권장: Git 브랜치와 커밋 내역을 그래프로 확인
+    "mhutchie.git-graph",
+    "eamodio.gitlens",
+    // 권장: GitHub Actions 파일 문법 검사
+    "github.vscode-github-actions",
+
+    // 선택: 코드 품질 힌트. 강제되지는 않는다 (이름이 SonarQube for IDE로 바뀌었다)
+    "SonarSource.sonarlint-vscode",
+    // 선택: .editorconfig를 에디터가 읽게 함. 팀 모두 VS Code라 settings.json과 커밋 훅이 같은 일을 해서 없어도 된다
+    "EditorConfig.EditorConfig",
+    // 선택: 화면을 공유하며 같이 코드 보기
+    "ms-vsliveshare.vsliveshare"
   ]
 }

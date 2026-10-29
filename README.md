@@ -13,7 +13,15 @@ cd java-teamproject
 `./gradlew build` 를 꼭 실행하세요. 이때 커밋 검사가 설치됩니다.
 JDK는 따로 설치하지 않아도 됩니다.
 
-VS Code면 열었을 때 뜨는 추천 확장을 전부 설치하세요.
+VS Code면 열었을 때 뜨는 추천 확장을 설치하세요. [.vscode/extensions.json](.vscode/extensions.json)에 필수, 권장, 선택으로 나눠 적어두었습니다. 필수 2개(Java 묶음, Gradle)만 있으면 개발할 수 있습니다.
+
+확장이 어떻게 보이든 **최종 검사는 커밋 훅과 CI**가 합니다. 에디터의 밑줄은 미리 알려주는 용도입니다.
+
+| 하고 싶은 일 | 방법 |
+| --- | --- |
+| 코드 정렬 | `./gradlew spotlessApply` (커밋하면 훅이 자동으로도 함) |
+| 규칙 위반 확인 | `./gradlew checkstyleMain` |
+| 전체 검사 (CI와 같은 범위) | `./gradlew check` |
 
 ## 작업 순서
 
@@ -72,6 +80,27 @@ chore:    설정, 의존성
 | `./gradlew test` | 테스트 |
 | `./gradlew check` | 전체 검사 (CI와 동일) |
 | `./gradlew spotlessApply` | 코드 자동 정렬 |
+
+## 리소스 파일 (맵, 효과음, 이미지)
+
+`app/src/main/resources/` 아래에 넣고, 파일 경로가 아니라 클래스패스로 읽으세요.
+
+```
+app/src/main/resources/
+├── maps/      # 층별 맵 텍스트 (8f.txt, 3f.txt ...)
+├── sounds/    # WAV, 16비트 44.1kHz
+└── images/    # 초상화 등
+```
+
+```java
+// O: exe로 묶어도 동작
+InputStream in = getClass().getResourceAsStream("/maps/8f.txt");
+
+// X: 개발할 때만 되고, exe로 묶으면 못 찾음
+new File("maps/8f.txt");
+```
+
+나중에 친구들이 Java 없이 실행할 수 있는 exe로 묶을 예정이라 처음부터 이렇게 해야 합니다.
 
 ## 커밋이 막혔을 때
 
