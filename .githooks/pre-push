@@ -1,0 +1,33 @@
+#!/bin/sh
+#
+# pre-push 훅: main 브랜치로 직접 push하는 것을 막는다.
+#
+# 이 파일이 원본이다. gradle-pre-commit-git-hooks 플러그인이 Gradle 실행 시
+# .git/hooks/pre-push 로 설치한다.
+# 이 스크립트를 수정했다면 ./gradlew help 를 한 번 실행해 재설치할 것.
+#
+# 왜 필요한가:
+#   비공개 저장소 + 무료 계정에서는 GitHub branch protection을 쓸 수 없다.
+#   그래서 실수로 main에 push하는 것을 각자 PC에서 막는다.
+#
+# 동작:
+#   git은 push 직전에 보낼 브랜치마다 아래 한 줄을 표준 입력으로 넘긴다.
+#     <로컬 ref> <로컬 sha> <원격 ref> <원격 sha>
+#   원격 ref(보내는 곳)가 main이면 exit 1 로 push를 취소한다.
+#   로컬 브랜치 이름이 아니라 보내는 곳을 보므로 `git push origin feat/x:main` 도 막힌다.
+#
+# 우회: `git push --no-verify` (팀 규칙상 팀장만, 급할 때만 쓴다)
+
+protected_ref="refs/heads/main"
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+    if [ "$remote_ref" = "$protected_ref" ]; then
+        echo "✗ main에 직접 push할 수 없습니다."
+        echo "  브랜치를 만들어 push한 뒤 PR로 올리세요:"
+        echo "      git switch -c feat/<범위>"
+        echo "      git push -u origin feat/<범위>"
+        exit 1
+    fi
+done
+
+exit 0
