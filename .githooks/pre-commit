@@ -12,8 +12,9 @@
 #   3. spotlessApply 로 자동 포맷 후 재스테이징  -> prettier --write 대응
 #   4. checkstyle 위반이 있으면 커밋 중단          -> eslint 대응
 #
-# 참고: git 훅은 `git commit --no-verify` 로 우회된다. 최종 강제력은
-#       CI + GitHub branch protection 에서 나온다.
+# 참고: git 훅은 `git commit --no-verify` 로 우회된다. 최종 강제력은 CI에서 나온다.
+#       (비공개 저장소 + 무료 계정이라 GitHub branch protection은 쓸 수 없다.
+#        main 직접 push는 .githooks/pre-push 가 막는다.)
 
 set -e
 
