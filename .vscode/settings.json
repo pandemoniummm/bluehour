@@ -9,7 +9,8 @@
     "[java]": {
         "editor.formatOnSave": false,
         "editor.tabSize": 4,
-        "editor.insertSpaces": true
+        "editor.insertSpaces": true,
+        "editor.detectIndentation": false   // 파일 내용을 보고 추측하지 않고 항상 위의 4칸을 쓴다
     },
     "[json]": {
         "editor.formatOnSave": false
