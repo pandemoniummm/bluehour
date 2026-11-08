@@ -1,7 +1,9 @@
 package bluehour;
 
+import bluehour.engine.GameWindow;
+
 public class App {
     public static void main(String[] args) {
-        System.out.println("hello");
+        new GameWindow().setVisible(true);
     }
 }
