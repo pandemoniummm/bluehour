@@ -4,7 +4,7 @@
 
 - 샘플 코드는 [claude-samples/](../../claude-samples/README.md)에 있다. 프로젝트 코드가 아니라 참고용이다.
 - 수업 범위인지는 아래 "수업 범위 점검" 표를 기준으로 한다. 자습(+@)의 큰 기술은 [scope.md](scope.md)에 있다.
-- 검색할 때는 아래 키워드를 영어 그대로 쓰는 게 자료가 많다. 가장 유명한 입문 자료는 Lode Vandevenne의 "Raycasting" 튜토리얼 (lodev.org)이다.
+- 검색할 때는 아래 키워드를 영어 그대로 쓰는 게 자료가 많다. 가장 유명한 입문 자료는 Lode Vandevenne의 "Raycasting" 튜토리얼이다 (아래 3번에 주소).
 
 ## 수업 범위 점검
 
@@ -121,6 +121,8 @@
 | 진행 잠금 | 엘리베이터는 열린 층에만 섬 | `Building`이 열린 층 번호의 `Set`을 가짐 | `Building.canGoTo` | |
 
 ## 3. 레이캐스팅 렌더링 (자습 1)
+
+참고: Lode Vandevenne의 레이캐스팅 튜토리얼 <https://lodev.org/cgtutor/raycasting.html>. `RaycastRenderer`의 DDA 방법과 변수 이름(`deltaDist`, `sideDist`, `perpWallDist`, 튜토리얼의 `side` = 우리 `hitVerticalLine`)을 여기서 따왔다. 코드는 그대로 복사하지 않고 직접 다시 썼다.
 
 | 개념 | 한 줄 | 구현 기법 | 코드 | 검색어 |
 | --- | --- | --- | --- | --- |
