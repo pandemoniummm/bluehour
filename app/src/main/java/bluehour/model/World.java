@@ -1,5 +1,6 @@
 package bluehour.model;
 
+import bluehour.engine.InputState;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -8,6 +9,8 @@ import java.util.List;
 // 팀원 코드가 붙는 자리: 퍼즐·로봇 같은 로직은 여기서 상태를 바꾸고, 화면에 알릴 일은 addEvent로 남긴다.
 public class World {
     private static final double CELL_CENTER = 0.5; // 칸 번호 -> 칸 한가운데 좌표
+
+    private static final double TURN_SPEED = 2.0; // 키보드 회전 속도, 초당 라디안(약 115도)
 
     // 셋 다 final: 다른 객체로 바뀌지는 않고 안의 상태(플레이어 위치, 목록 내용)만 바뀐다
     private final Floor floor;
@@ -51,6 +54,19 @@ public class World {
         events.clear();
     }
 
-    // TODO: update(double dt, InputState input)
-    //  입력을 숫자로 바꿔 player.move/rotate를 부른다. InputState를 만든 뒤에 한다.
+    // 한 프레임 진행. 게임 루프(GamePanel)가 매 프레임 부른다.
+    // 눌린 키를 방향 숫자(-1, 0, 1)로 바꿔 플레이어를 움직이고 돌린다.
+    public void update(double dt, InputState input) {
+        // 눌림(true/false) -> 방향 숫자. 조건 ? 1 : 0 은 "눌렸으면 1, 아니면 0" (삼항 연산자)
+        // 먼저 쓰는 쪽이 + 방향이다 (Player에서 앞, 오른쪽이 +). 둘 다 누르면 0으로 상쇄
+        double forward = (input.isForward() ? 1 : 0) - (input.isBackward() ? 1 : 0);
+        double strafe = (input.isStrafeRight() ? 1 : 0) - (input.isStrafeLeft() ? 1 : 0);
+        double turn = (input.isTurnRight() ? 1 : 0) - (input.isTurnLeft() ? 1 : 0);
+
+        // 이동은 방향만 넘긴다 (속도 × dt는 Player.move 안에서 곱함)
+        player.move(forward, strafe, dt, floor);
+        // 회전은 각도를 넘긴다: 방향 × 초당 회전 속도 × 흐른 시간
+        // 여기서 곱하는 이유: 나중에 붙일 마우스 회전은 dt를 안 곱해서(움직인 거리 × 감도) 계산이 다르다
+        player.rotate(turn * TURN_SPEED * dt);
+    }
 }
