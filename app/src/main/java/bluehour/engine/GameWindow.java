@@ -1,15 +1,28 @@
 package bluehour.engine;
 
 import bluehour.model.World;
+import bluehour.ui.Menu;
+import java.awt.CardLayout;
 import javax.swing.JFrame;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
 
-// 메인 게임 창. GameWindow는 JFrame 창 정의만, 안의 내용물은 GamePanel이 그린다.
-// World를 받아 GamePanel에 넘겨주고, 창이 뜬 뒤 start()로 게임 루프를 켠다.
+// 메인 게임 창. GameWindow는 JFrame 창 정의와 화면 전환만, 안의 내용물은 각 화면 패널이 그린다.
+// 메뉴를 먼저 보여 주고, START를 누르면 게임 화면으로 바꿔 게임 루프를 켠다.
 public class GameWindow extends JFrame {
     private static final int WINDOW_WIDTH = 1280;
     private static final int WINDOW_HEIGHT = 720;
 
-    // start()에서 루프를 켜기 위해 저장 (예전처럼 add(new GamePanel())로 바로 넘기면 다시 꺼낼 수 없다)
+    // 카드(화면) 이름. add와 show에 같은 글자를 써야 해서 상수로 둔다 (오타가 나도 에러 없이 화면만 안 바뀜)
+    private static final String MENU_CARD = "menu";
+    private static final String GAME_CARD = "game";
+
+    // CardLayout: 화면 여러 장을 겹쳐 두고 이름으로 한 장만 보여 주는 배치관리자 (교재 8.4, 335쪽)
+    // show()로 카드를 바꿀 때 다시 써야 해서 필드로 저장한다
+    private final CardLayout cards;
+    private final JPanel root; // 카드들이 들어가는 부모 패널
+
+    // startGame()에서 루프를 켜기 위해 저장 (add(new GamePanel())로 바로 넘기면 다시 꺼낼 수 없다)
     private final GamePanel panel;
 
     // World는 App이 만들어 넘긴다. 창은 그걸 패널에 전달만 한다
@@ -20,12 +33,37 @@ public class GameWindow extends JFrame {
         setResizable(false); // 창 크기 조절 금지
         setLocationRelativeTo(null); // 화면 정가운데에 뜨도록
 
+        // menu는 버튼 연결에만 쓰고 생성자 밖에서는 안 쓰니 지역 변수로 둔다
+        Menu menu = new Menu(WINDOW_WIDTH, WINDOW_HEIGHT);
         panel = new GamePanel(world);
-        add(panel);
+        cards = new CardLayout();
+        root = new JPanel(cards);
+        root.add(menu, MENU_CARD); // 처음 넣은 카드가 처음에 보인다. 그래서 메뉴를 먼저
+        root.add(panel, GAME_CARD);
+        add(root);
+
+        // 버튼 연결. ActionListener는 메서드가 하나라 람다로 짧게 쓴다
+        menu.getStartButton().addActionListener(e -> startGame());
+        menu.getExitButton().addActionListener(e -> confirmExit());
     }
 
-    // 창을 띄운 뒤(setVisible(true) 다음에) 부른다. 포커스 요청은 창이 보여야 먹히기 때문
-    public void start() {
+    // START 버튼이 부른다. 게임 카드로 바꾸고 루프를 켠다.
+    // show를 먼저 해야 한다: panel.start()의 포커스 요청은 화면에 보이는 컴포넌트만 받는다.
+    // 거꾸로 하면 방금 누른 START 버튼이 포커스를 쥐고 있어서 WASD가 안 먹는다
+    private void startGame() {
+        cards.show(root, GAME_CARD);
         panel.start();
+    }
+
+    // EXIT 버튼이 부른다. 실수로 눌러도 바로 꺼지지 않게 한 번 묻고, "예"일 때만 끈다.
+    // this를 넘겨 게임 창 가운데에 띄운다 (null이면 모니터 한가운데).
+    // showConfirmDialog는 static이라 객체를 만들지 않고 부르고, 누른 버튼을 int로 돌려준다
+    private void confirmExit() {
+        int answer =
+                JOptionPane.showConfirmDialog(
+                        this, "정말로 게임을 종료하시겠습니까?", "게임 종료 확인", JOptionPane.YES_NO_OPTION);
+        if (answer == JOptionPane.YES_OPTION) {
+            System.exit(0); // 0 = 정상 종료
+        }
     }
 }
