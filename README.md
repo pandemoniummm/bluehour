@@ -20,7 +20,7 @@ Java 21 / Gradle 9.6.1 / 패키지 `bluehour`
 | 량현 | 게임 로직: 맵, 층, 캐릭터, 로봇, 트리거, 진행 상태 |
 | 민지 | 콘텐츠와 화면: 타이틀, 설정, 단서 팝업, 자막, 엔딩, 대본, 맵 스케치 |
 
-자세한 범위는 [docs/scope.md](docs/scope.md)에 있다.
+자세한 범위는 [docs/dev/scope.md](docs/dev/scope.md)에 있다.
 
 ## 처음 읽을 것
 
@@ -29,11 +29,11 @@ Java 21 / Gradle 9.6.1 / 패키지 `bluehour`
 | 순서 | 문서 | 알 수 있는 것 |
 | --- | --- | --- |
 | 1 | [docs/README.md](docs/README.md) | 게임이 어떤 이야기인지, 문서 목차 |
-| 2 | [docs/scope.md](docs/scope.md) | 무엇을 만들고 무엇을 안 만드는지, 역할 분담, 일정 점검 기준 |
-| 3 | [docs/design.md](docs/design.md) | **코드 구조와 지킬 원칙.** 코드를 쓰기 전에 꼭 읽는다 |
+| 2 | [docs/dev/scope.md](docs/dev/scope.md) | 무엇을 만들고 무엇을 안 만드는지, 역할 분담, 일정 점검 기준 |
+| 3 | [docs/dev/design.md](docs/dev/design.md) | **코드 구조와 지킬 원칙.** 코드를 쓰기 전에 꼭 읽는다 |
 | 4 | [TODO.md](TODO.md) | 이번 주에 내가 할 일 (담당 이름으로 찾는다) |
 
-스토리, 대사, 이름은 필요할 때 [docs/](docs/README.md)에서 찾는다. 대사는 코드에 직접 쓰지 않고 ID로 부른다 ([docs/script.md](docs/script.md)).
+스토리, 대사, 이름은 필요할 때 [docs/](docs/README.md)에서 찾는다. 대사는 코드에 직접 쓰지 않고 ID로 부른다 ([docs/game/script.md](docs/game/script.md)).
 
 ## 처음 한 번
 
@@ -66,13 +66,16 @@ java-teamproject/
 ├── app/src/main/resources/       맵, 효과음, 이미지 (아래 "리소스 파일")
 ├── app/src/test/java/bluehour/   테스트
 ├── docs/                         기획과 설계 문서. 먼저 읽을 곳
+│   ├── game/                     게임 기획 (세계관, 인물, 층, 대사)
+│   ├── dev/                      개발 (범위, 설계, 공부, 용어)
+│   └── wiki/                     개발 교훈
 ├── claude-samples/               참고용 예시 코드. 빌드에 포함되지 않음
 ├── config/checkstyle/            코드 규칙
 ├── TODO.md                       할 일과 담당
 └── .github/, .githooks/          CI와 커밋 검사
 ```
 
-소스 코드는 담당별 하위 패키지(`engine`, `model`, `ui`)로 나눌 계획이다 ([docs/design.md](docs/design.md)의 8번, 아직 확정 전).
+소스 코드는 담당별 하위 패키지(`engine`, `model`, `ui`)로 나눈다 ([docs/dev/design.md](docs/dev/design.md)의 8번).
 
 [claude-samples/](claude-samples/README.md)는 맵 읽기와 1인칭 화면 예시다. **읽고 이해하는 용도이고, 그대로 복사해서 쓰지 않는다.** 실행 방법은 그 폴더의 README에 있다.
 
@@ -118,7 +121,7 @@ GitHub에서 PR을 만들고, **설명에 "이 코드가 하는 일"을 본인 �
 
 ## 팀 약속
 
-- **공용 클래스를 바꿀 때는 단톡방에 미리 알립니다.** 대상은 `World`, `Floor`, `Character`, `Robot`, `Threat`, `Persona`, `InputState`, 이벤트 클래스입니다 ([docs/design.md](docs/design.md)의 7번). 메서드 이름이나 인자를 바꾸면 다른 사람 코드가 깨집니다.
+- **공용 클래스를 바꿀 때는 단톡방에 미리 알립니다.** 대상은 `World`, `Floor`, `Character`, `Robot`, `Threat`, `Persona`, `InputState`, 이벤트 클래스입니다 ([docs/dev/design.md](docs/dev/design.md)의 7번). 메서드 이름이나 인자를 바꾸면 다른 사람 코드가 깨집니다.
 - **로직은 Swing을 몰라야 합니다.** `KeyEvent`, `Graphics`, `JPanel`을 로직 코드(`model/`)에 쓰지 않습니다.
 - **대사와 단서 문장은 코드에 쓰지 않습니다.** ID로 부르고 문장은 리소스에서 읽습니다.
 - **자기 담당 파일을 주로 만집니다.** 남의 파일을 고쳐야 하면 먼저 말합니다.

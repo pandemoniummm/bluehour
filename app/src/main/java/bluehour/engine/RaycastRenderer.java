@@ -19,7 +19,7 @@ import java.awt.image.BufferedImage;
 
 // [2]~[5]는 세로줄 640개마다 반복한다. 플레이어는 움직이지 않고 계산만 한다.
 
-// 참고: docs/study.md 3번, Lode 레이캐스팅 튜토리얼(lodev.org),
+// 참고: docs/dev/study.md 3번, Lode 레이캐스팅 튜토리얼(lodev.org),
 //      claude-samples/explainer/raycast-dda.html (브라우저로 열어 한 걸음씩 볼 수 있다)
 public class RaycastRenderer {
     // 내부 해상도. 연산량을 줄이기 위해 작게 그리고 GamePanel이 2배로 늘려 붙인다.

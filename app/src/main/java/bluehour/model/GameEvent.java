@@ -3,7 +3,7 @@ package bluehour.model;
 // 로직이 화면에 알릴 일 (단서 발견, 자막, 퍼즐 열림, 피격 등).
 // 종류마다 이 인터페이스를 구현하는 클래스를 만든다. 예: class ClueFound implements GameEvent
 //
-// 쓰는 방법 (docs/design.md 4번):
+// 쓰는 방법 (docs/dev/design.md 4번):
 //   로직: world.addEvent(new ClueFound("N_8F_NOTE"));  ← 남기기만 하고 화면을 직접 부르지 않는다
 //   화면: 매 프레임 로직 갱신이 끝난 뒤 world.getEvents()를 보고 아는 이벤트만 처리, 끝나면 world.clearEvents()
 //

@@ -1,6 +1,6 @@
 # 설계
 
-세 사람이 병렬로 만들 때 서로 어떻게 연결되는지에 대한 합의다. **초안이다.** 표시한 `추천안`은 지환이 확정하기 전까지 바뀔 수 있고, 확정되면 이 문서에서 `추천안` 표시를 지운다. 역할 분담은 [scope.md](scope.md), 할 일은 [TODO.md](../TODO.md), 개념 공부는 [study.md](study.md).
+세 사람이 병렬로 만들 때 서로 어떻게 연결되는지에 대한 합의다. **초안이다.** 표시한 `추천안`은 지환이 확정하기 전까지 바뀔 수 있고, 확정되면 이 문서에서 `추천안` 표시를 지운다. 역할 분담은 [scope.md](scope.md), 할 일은 [TODO.md](../../TODO.md), 개념 공부는 [study.md](study.md).
 
 ## 1. 한 프레임의 흐름
 
@@ -13,7 +13,7 @@
 | --- | --- | --- |
 | 입력 수집 | 키·마우스 이벤트를 `InputState`에 기록만 한다. 게임 판단은 하지 않는다 | 지환 |
 | 로직 갱신 | `world.update(dt, input)`. 이동, 충돌, 문, 로봇, 트리거, 진행 상태를 바꾼다 | 량현 |
-| 그리기 | `renderer.render(worldView)`. 상태를 **읽기만** 한다 | 지환 |
+| 그리기 | `renderer.render(world)`. 상태를 **읽기만** 한다 | 지환 |
 | 화면 표시 | 내부 화면을 창에 그리고, 자막·팝업 같은 Swing 화면을 얹는다 | 지환, 민지 |
 
 ## 2. 지킬 원칙
@@ -21,7 +21,7 @@
 1. **렌더러는 읽기만, 상태는 로직만 바꾼다.** 렌더러가 `World`를 고치면 버그를 찾기 어렵다.
 2. **로직은 Swing을 모른다.** 로직 코드에 `KeyEvent`, `Graphics`, `JPanel`이 나오면 안 된다. 입력은 `InputState`로만 받는다. 그래야 렌더러를 2D로 바꿔도, 테스트를 해도 로직이 그대로다.
 3. **UI는 로직을 호출만 한다.** 팝업과 자막은 `World`가 알려준 이벤트(아래 4번)를 보여줄 뿐 진행을 결정하지 않는다.
-4. **문장은 코드에 쓰지 않는다.** 대사와 단서는 ID로만 부르고 문장은 리소스에서 읽는다 ([script.md](script.md)).
+4. **문장은 코드에 쓰지 않는다.** 대사와 단서는 ID로만 부르고 문장은 리소스에서 읽는다 ([script.md](../game/script.md)).
 5. **파일은 리소스로 읽는다.** `getResourceAsStream`. `new File(...)`은 쓰지 않는다 (exe 배포 때문).
 6. **연출은 미리 만든 걸 바꿔 보여준다.** 실시간 계산으로 깨뜨리지 않는다 ([scope.md](scope.md)의 "연출 구현 원칙").
 
@@ -30,15 +30,15 @@
 | 클래스 | 책임 | 담당 |
 | --- | --- | --- |
 | `World` | 지금 게임 상태 한 곳: `Building`, 현재 층, 플레이어, 로봇, 진행 플래그, 타이머. `update`로만 바뀐다 | 량현 |
-| `WorldView` (추천안) | 렌더러에게 열어주는 읽기 전용 창구 (인터페이스). `World`가 구현한다 | 량현 |
 | `InputState` | 한 프레임의 입력 스냅샷: 이동 벡터, 회전량, 상호작용 눌림 | 지환 |
-| `Floor` | 한 층의 칸 종류, 충돌 판정, 열린 문, 남은 아이템 ([샘플](../claude-samples/map/MapSample.java)) | 량현 |
+| `Floor` | 한 층의 칸 종류, 충돌 판정, 열린 문, 남은 아이템 ([샘플](../../claude-samples/map/MapSample.java)) | 량현 |
 | `Building` | 층 목록과 진행 잠금 | 량현 |
-| `Character` (추상) | 능력치와 행동 `openDoor`, `attack`, `useAbility`, `getEpilogue`. 지환·량현·민지 하위 클래스 | 량현 |
+| `Player` | 몸: 위치, 바라보는 방향, 이동과 회전, 벽 충돌. 어떤 캐릭터를 골라도 그대로 | 지환 |
+| `Character` (추상) | 능력: 능력치와 행동 `openDoor`, `attack`, `useAbility`, `getEpilogue`. 지환·량현·민지 하위 클래스. 먼저 1인으로 한 판을 만들고, 3인은 하위 클래스를 늘려 붙인다 | 량현 |
 | `Robot` (추상) | 위치, 소속(Hesper/PROTO), 행동. 안내·청소·경비 하위 클래스 | 량현 |
 | `Trigger` | 특정 칸에 들어가면 장면을 한 번 실행 | 량현 (내용표는 민지) |
 | `Threat` | 시간제한. 귀환 타이머와 정문 셔터 | 지환 (귀환 구간 연결은 량현) |
-| `Renderer` (인터페이스) | `render(WorldView)`. `RaycastRenderer`와 대체용 `TopDownRenderer` | 지환 |
+| `RaycastRenderer` | `render(World)`. 1인칭 화면을 그린다. `World`는 getter로 읽기만 한다 | 지환 |
 | `Effect` (인터페이스) | `update`, `draw`, `isDone`. 피격 번쩍임 등 | 틀 지환, 구현 민지 |
 | `Persona` (인터페이스) | 방송 시스템. Hesper 구현체와 기본 인격 | 지환 |
 | 화면들 | 타이틀, 설정, 캐릭터 선택, 단서 팝업, 자막, 선택 창, 엔딩 (`CardLayout`) | 민지 |
@@ -85,35 +85,35 @@ world.clearEvents();
 | 호출하는 쪽 | 호출받는 쪽 | 무엇을 |
 | --- | --- | --- |
 | 지환 (게임 루프) | 량현 `world.update` | 한 프레임 진행 |
-| 지환 (렌더러) | 량현 `WorldView` | 그릴 정보 읽기 |
+| 지환 (렌더러) | `World`의 getter | 그릴 정보 읽기 |
 | 민지 (화면) | 량현 `world` | 캐릭터 선택, 설정 값 전달 |
 | 량현 (`world`) | 이벤트 목록 | 단서, 자막, 방송, 엔딩 알림 |
 | 민지 (화면) | 지환 `Persona` | 방송 재생 요청 |
 
 ## 7. 코드 규칙
 
-- **공용 클래스를 바꿀 때는 미리 알린다.** 대상: `World`, `WorldView`, `InputState`, `Floor`, `Character`, `Robot`, `Threat`, `Persona`, 이벤트 클래스. 메서드 이름·인자를 바꾸면 다른 사람 코드가 깨진다.
+- **공용 클래스를 바꿀 때는 미리 알린다.** 대상: `World`, `Player`, `InputState`, `Floor`, `Character`, `Robot`, `Threat`, `Persona`, 이벤트 클래스. 메서드 이름·인자를 바꾸면 다른 사람 코드가 깨진다.
 - **한 클래스는 한 가지 일만 한다.** 파일이 길어지면 나눈다.
 - **숫자는 이름을 붙인다.** `0.66` 대신 `FOV_PLANE` 같은 상수.
 - **PR 설명에 "이 코드가 하는 일"을 본인 말로 쓴다** (교수님 질문 대비).
-- 자세한 git 작업 순서는 [README.md](../README.md).
+- 자세한 git 작업 순서는 [README.md](../../README.md).
 
-## 8. 패키지 구조 (추천안)
+## 8. 패키지 구조
 
 ```
 bluehour
-├── engine/   지환: 게임 루프, 렌더러, 입력, 사운드, Persona
-├── model/    량현: World, Floor, Building, Character, Robot, Trigger
+├── engine/   지환: 게임 루프(GamePanel), 렌더러, 입력(InputState), 사운드, Persona
+├── model/    량현: World, Floor, Player, Building, Character, Robot, Trigger, 이벤트
 └── ui/       민지: 화면들, 단서 팝업, 자막, Effect 구현
 ```
 
-담당별로 나눠서 파일 충돌을 줄이는 게 목적이다. 기본 패키지 이름은 `bluehour`로 정했다 (영문 소문자. 한글은 패키지명에 쓸 수 없다). 하위 패키지 구조는 아직 추천안이다.
+담당별로 나눠서 파일 충돌을 줄이는 게 목적이다. 기본 패키지 이름은 `bluehour`로 정했다 (영문 소문자. 한글은 패키지명에 쓸 수 없다). 하위 패키지는 위 세 개로 정했다. `model`은 Swing을 쓰지 않는다 (2번 원칙 2).
 
-## 9. 아직 정하지 않은 것
+## 9. 정한 것과 아직 정하지 않은 것
 
-- [ ] `WorldView` 인터페이스를 둘지, `World`에 getter만 둘지 (3번)
+- [x] `WorldView` 인터페이스는 두지 않는다 (3번). 렌더러는 `World`의 getter로 읽고, 읽기만 한다는 원칙(2번 원칙 1)은 PR 리뷰로 지킨다. 인터페이스를 둬도 `getPlayer()`로 받은 `Player`의 `move`는 막지 못해서, 막으려면 읽기 전용 창구가 계속 늘어난다
 - [x] 이벤트 목록 방식 확정 (4번): `ArrayList<GameEvent>`, 리스너는 쓰지 않음
 - [x] 기본 패키지 이름: `bluehour`
-- [ ] 하위 패키지 구조 확정 (8번)
-- [ ] 1인칭이 안 될 때의 `TopDownRenderer` 범위 (10주 차 끝 점검, [scope.md](scope.md))
-- [ ] 플레이어블을 지환 1인으로 줄일 때 `Character` 구조 변화 (11주 차)
+- [x] 하위 패키지 구조 (8번): `engine`, `model`, `ui`
+- [x] `TopDownRenderer`는 만들지 않는다. 10주 차 점검에서 1인칭으로 8층을 걷고 벽에 막히는 것을 확인했다
+- [x] `Character` 구조 (3번): 몸(`Player`)과 능력(`Character`)을 나눈다. 1인이든 3인이든 `Player`는 그대로고, `Character` 하위 클래스 수만 달라진다. `Character`의 메서드와 능력치는 량현이 정한다
