@@ -4,6 +4,7 @@ import bluehour.model.World;
 import bluehour.ui.Menu;
 import java.awt.CardLayout;
 import javax.swing.JFrame;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 
 // 메인 게임 창. GameWindow는 JFrame 창 정의와 화면 전환만, 안의 내용물은 각 화면 패널이 그린다.
@@ -43,7 +44,7 @@ public class GameWindow extends JFrame {
 
         // 버튼 연결. ActionListener는 메서드가 하나라 람다로 짧게 쓴다
         menu.getStartButton().addActionListener(e -> startGame());
-        menu.getExitButton().addActionListener(e -> System.exit(0)); // 0 = 정상 종료
+        menu.getExitButton().addActionListener(e -> confirmExit());
     }
 
     // START 버튼이 부른다. 게임 카드로 바꾸고 루프를 켠다.
@@ -52,5 +53,17 @@ public class GameWindow extends JFrame {
     private void startGame() {
         cards.show(root, GAME_CARD);
         panel.start();
+    }
+
+    // EXIT 버튼이 부른다. 실수로 눌러도 바로 꺼지지 않게 한 번 묻고, "예"일 때만 끈다.
+    // this를 넘겨 게임 창 가운데에 띄운다 (null이면 모니터 한가운데).
+    // showConfirmDialog는 static이라 객체를 만들지 않고 부르고, 누른 버튼을 int로 돌려준다
+    private void confirmExit() {
+        int answer =
+                JOptionPane.showConfirmDialog(
+                        this, "정말로 게임을 종료하시겠습니까?", "게임 종료 확인", JOptionPane.YES_NO_OPTION);
+        if (answer == JOptionPane.YES_OPTION) {
+            System.exit(0); // 0 = 정상 종료
+        }
     }
 }
