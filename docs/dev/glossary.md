@@ -1,6 +1,6 @@
 # 용어 정리
 
-엔진을 만들면서 나온 용어를 한 줄씩 정리한다. 개념을 더 깊게 보려면 [study.md](study.md), 에러와 시행착오는 [wiki/](wiki/README.md).
+엔진을 만들면서 나온 용어를 한 줄씩 정리한다. 개념을 더 깊게 보려면 [study.md](study.md), 에러와 시행착오는 [wiki/](../wiki/README.md).
 
 ## 1. 자바 문법·구조
 
