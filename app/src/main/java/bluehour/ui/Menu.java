@@ -36,6 +36,7 @@ public class Menu extends JPanel {
 
     // 태양
     private static final int SUN_SIZE_DIVISOR = 4; // 태양 지름 = 화면 짧은 변 / 4
+    private static final int HALO_STEP = 18; // 빛 번짐 한 겹이 바로 안쪽 원보다 바깥으로 나온 거리
     private static final int SUN_CORE_INSET = 8; // 안쪽 밝은 원이 태양 안으로 들어간 거리
 
     // 건물 (높이는 지면에서 위로 잰 값)
@@ -141,11 +142,22 @@ public class Menu extends JPanel {
         int sunY = (int) (height * SUN_Y_RATIO);
 
         // 태양 주변의 빛 번짐 효과를 위해 여러 겹의 반투명 원을 그린다.
+        // 한 겹마다 HALO_STEP만큼 바깥으로 나온다. 위·아래·왼쪽·오른쪽 모두 나오므로 지름은 2배만큼 커진다.
+        int outerHalo = HALO_STEP * 2; // 바깥 번짐은 두 겹째
         g2.setColor(OUTER_HALO_COLOR);
-        g2.fillOval(sunX - 35, sunY - 35, sunSize + 70, sunSize + 70);
+        g2.fillOval(
+                sunX - outerHalo,
+                sunY - outerHalo,
+                sunSize + outerHalo * 2,
+                sunSize + outerHalo * 2);
 
+        int innerHalo = HALO_STEP; // 안쪽 번짐은 한 겹째
         g2.setColor(INNER_HALO_COLOR);
-        g2.fillOval(sunX - 15, sunY - 15, sunSize + 40, sunSize + 40);
+        g2.fillOval(
+                sunX - innerHalo,
+                sunY - innerHalo,
+                sunSize + innerHalo * 2,
+                sunSize + innerHalo * 2);
 
         // 태양 본체
         g2.setColor(SUN_COLOR);
