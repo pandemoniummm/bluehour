@@ -1,11 +1,26 @@
 package bluehour.engine;
 
+import bluehour.model.Floor;
+import bluehour.model.Player;
 import bluehour.model.World;
 import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.image.BufferedImage;
 
-// 1인칭 화면을 그린다. World를 읽기만 하고, 그린 그림(BufferedImage)을 GamePanel에 넘긴다.
+// 1인칭 화면을 그린다 (레이캐스팅). World를 읽기만 하고, 그린 그림(BufferedImage)을 GamePanel에 넘긴다.
+
+// 한 프레임에 하는 일 (render 안의 [1]~[5] 표시와 같다)
+//   [1] 천장·바닥: 도화지 위·아래 절반을 두 색으로 칠한다
+//   [2] 광선 방향: 화면 세로줄 x마다 부채꼴 안 위치(cameraX)를 구하고 광선 방향을 정한다
+//   [3] DDA 준비: 출발 칸(mapX/Y), 경계선 사이 간격(deltaDist), 어느 쪽으로 가나(step),
+//       첫 경계선까지 남은 길이(sideDist)
+//   [4] DDA: 더 가까운 경계선부터 한 칸씩 넘으며 벽 칸을 찾는다
+//   [5] 벽 그리기: 벽까지 수직 거리 → 벽 높이(화면 높이 / 거리) → 세로선 한 줄 칠하기
+
+// [2]~[5]는 세로줄 640개마다 반복한다. 플레이어는 움직이지 않고 계산만 한다.
+
+// 참고: docs/study.md 3번, Lode 레이캐스팅 튜토리얼(lodev.org),
+//      claude-samples/explainer/raycast-dda.html (브라우저로 열어 한 걸음씩 볼 수 있다)
 public class RaycastRenderer {
     // 내부 해상도. 연산량을 줄이기 위해 작게 그리고 GamePanel이 2배로 늘려 붙인다.
     private static final int RENDER_WIDTH = 640;
@@ -14,6 +29,8 @@ public class RaycastRenderer {
     // 화면 색 (헥스코드: 디자인 툴에서 그대로 복사해 #만 0x로 바꾼다)
     private static final Color CEILING_COLOR = new Color(0x1A1E2A); // 어두운 남색
     private static final Color FLOOR_COLOR = new Color(0x282828); // 어두운 회색
+    private static final Color WALL_COLOR = new Color(0x8A8F99); // 세로선 벽 (밝음)
+    private static final Color WALL_DARK_COLOR = new Color(0x5C616B); // 가로선 벽 (어두움)
 
     // 화면을 그릴 도화지 한 장 (640×360). render()가 매 프레임 이 위에 덮어 그린다.
     // 프레임마다 new로 새로 만들지 않는 이유: 1초에 60장씩 생기고 버려져서
@@ -27,7 +44,7 @@ public class RaycastRenderer {
         // 도화지(frame)에 그릴 그래픽 컨텍스트를 빌려온다
         Graphics g = frame.getGraphics();
 
-        // 위쪽 절반(천장)
+        // [1] 천장·바닥. 위쪽 절반(천장)
         g.setColor(CEILING_COLOR);
         g.fillRect(0, 0, RENDER_WIDTH, RENDER_HEIGHT / 2);
 
@@ -35,7 +52,122 @@ public class RaycastRenderer {
         g.setColor(FLOOR_COLOR);
         g.fillRect(0, RENDER_HEIGHT / 2, RENDER_WIDTH, RENDER_HEIGHT / 2);
 
-        // TODO: 2~4단계. 세로줄마다 광선을 쏴서 벽을 그린다
+        // 세로줄마다 광선을 쏴서 벽을 그린다 (레이캐스팅)
+        // 640줄 모두 같은 값이라 반복문 밖에서 한 번만 꺼낸다
+        // pos: 플레이어 위치, dir: 바라보는 방향, plane: 시야를 양옆으로 펼치는 카메라 평면 (자세한 건 Player)
+        Player player = world.getPlayer();
+        double posX = player.getPosX();
+        double posY = player.getPosY();
+        double dirX = player.getDirX();
+        double dirY = player.getDirY();
+        double planeX = player.getPlaneX();
+        double planeY = player.getPlaneY();
+
+        // 벽인지 물어볼 맵
+        Floor floor = world.getFloor();
+
+        // 화면 세로줄 x마다 광선 하나 (매 프레임 640개). 플레이어는 움직이지 않고 계산만 한다
+        for (int x = 0; x < RENDER_WIDTH; x++) {
+            // [2] 광선 방향
+            // 이 픽셀 줄(x)이 부채꼴 시야 범위에서 어디쯤인지 -1~+1로 바꾼다
+            // 좌측 끝 -1, 가운데 0, 우측 끝 약 +1 (가운데에서 떨어진 거리 / 화면 반폭)
+            double cameraX = (x - RENDER_WIDTH / 2.0) / (RENDER_WIDTH / 2.0);
+
+            // 이 줄의 광선 방향을 구한다
+            // = 플레이어가 보는 방향(dir) + 시야를 양옆으로 펼치는 방향(plane) × cameraX
+            // cameraX가 -1이면 왼쪽으로, 0이면 정면, +1이면 오른쪽으로 기운다
+            double rayDirX = dirX + planeX * cameraX;
+            double rayDirY = dirY + planeY * cameraX;
+
+            // [3] DDA 준비
+            // 광선이 출발하는 칸 번호 = 플레이어가 서 있는 칸 (DDA가 이 값을 한 칸씩 옮기며 벽을 찾는다)
+            // (int)는 소수점을 버린다. 15.9도 15번 칸 안이므로 반올림이 아니라 버림이 맞다
+            int mapX = (int) posX;
+            int mapY = (int) posY;
+
+            // 경계선 사이 간격(deltaDist): 세로선에서 다음 세로선까지(가로선도 마찬가지) 광선이 뻗어야 하는 길이.
+            // 광선 하나 안에서는 항상 같다. 그 방향으로 많이 기울수록 짧다(1 / 기운 정도).
+            // 길이라서 절댓값(abs = absolute). 그 방향으로 전혀 안 가면 0으로 나눠 무한대(Infinity)가 되는데,
+            // double은 0으로 나눠도 에러가 아니고 "그 방향 경계선은 영원히 안 넘는다"는 뜻으로 쓰인다.
+            double deltaDistX = Math.abs(1 / rayDirX);
+            double deltaDistY = Math.abs(1 / rayDirY);
+
+            // x로 어느 쪽에 가나(stepX)와, 지금 위치에서 첫 세로선까지 남은 광선 길이(sideDistX).
+            // x로 남은 칸 수(0~1)에 deltaDistX를 곱해 광선 길이로 바꾼다
+            int stepX;
+            double sideDistX;
+            if (rayDirX < 0) {
+                // 서쪽으로: 첫 세로선은 이 칸의 왼쪽 선(mapX)
+                stepX = -1;
+                sideDistX = (posX - mapX) * deltaDistX;
+            } else {
+                // 동쪽으로: 첫 세로선은 이 칸의 오른쪽 선(mapX + 1)
+                stepX = 1;
+                sideDistX = (mapX + 1.0 - posX) * deltaDistX;
+            }
+
+            // y도 같은 방식 (가로선). 맵은 y가 아래로 커지므로 rayDirY < 0이 북쪽(위)
+            int stepY;
+            double sideDistY;
+            if (rayDirY < 0) {
+                // 북쪽으로: 첫 가로선은 이 칸의 위쪽 선(mapY)
+                stepY = -1;
+                sideDistY = (posY - mapY) * deltaDistY;
+            } else {
+                // 남쪽으로: 첫 가로선은 이 칸의 아래쪽 선(mapY + 1)
+                stepY = 1;
+                sideDistY = (mapY + 1.0 - posY) * deltaDistY;
+            }
+
+            // [4] DDA
+            // 어느 쪽 경계선을 넘어서 벽에 닿았나: 0 = 세로선(x 경계), 1 = 가로선(y 경계)
+            // [5]에서 벽까지 거리 계산과 벽 밝기에 쓴다
+            int side = 0;
+            boolean hit = false;
+
+            // 더 가까운 경계선부터 한 칸씩 넘으며 벽을 찾는다.
+            // mapX/Y는 플레이어가 아니라 "광선이 지금 어느 칸까지 왔나" 표시. 플레이어는 안 움직인다.
+            // 맵 밖도 isWall이 true라 반드시 끝난다
+            while (!hit) {
+                if (sideDistX < sideDistY) {
+                    // 세로선이 더 가깝다 → 넘어서 옆 칸(x)으로. 다음 세로선은 간격만큼 더 멀다
+                    sideDistX += deltaDistX;
+                    mapX += stepX;
+                    side = 0;
+                } else {
+                    // 가로선이 더 가깝다(또는 같다) → 넘어서 위아래 칸(y)으로
+                    sideDistY += deltaDistY;
+                    mapY += stepY;
+                    side = 1;
+                }
+                // 새로 들어간 칸이 벽이면 이 광선의 벽 찾기를 끝낸다
+                if (floor.isWall(mapX, mapY)) {
+                    hit = true;
+                }
+            }
+
+            // [5] 벽 그리기
+            // 벽까지 수직 거리. while에서 벽 칸으로 넘어갈 때 sideDist에 간격을 먼저 더했으므로
+            // 간격(deltaDist) 하나를 빼야 방금 넘은 선 = 벽의 앞면까지 거리가 된다.
+            // 광선 방향을 dir + plane × cameraX로 만들었기 때문에 이 값은 자동으로
+            // 카메라 평면 기준 수직 거리다 (광선 길이를 그대로 쓰면 생기는 어안 효과가 없다)
+            double perpWallDist;
+            if (side == 0) {
+                perpWallDist = sideDistX - deltaDistX;
+            } else {
+                perpWallDist = sideDistY - deltaDistY;
+            }
+
+            // 벽 높이 = 화면 높이 ÷ 거리 (가까우면 크게, 멀면 작게). 화면 가운데를 기준으로 위아래 반씩.
+            // 벽이 아주 가까우면 화면보다 커지지만 fillRect가 도화지 밖은 알아서 잘라 낸다
+            int lineHeight = (int) (RENDER_HEIGHT / perpWallDist);
+            int drawStart = RENDER_HEIGHT / 2 - lineHeight / 2;
+
+            // 세로선 벽과 가로선 벽을 다른 밝기로 칠해 모서리가 보이게 한다 (입체감).
+            // 이 세로줄 x 하나만 가로 1픽셀로 칠한다
+            g.setColor(side == 0 ? WALL_COLOR : WALL_DARK_COLOR);
+            g.fillRect(x, drawStart, 1, lineHeight);
+        }
 
         // 직접 빌린 그래픽 컨텍스트라 직접 반납한다
         // 안 하면 매 프레임 자원이 샌다 (paintComponent의 g는 Swing이 빌려준 거라 Swing이 반납)

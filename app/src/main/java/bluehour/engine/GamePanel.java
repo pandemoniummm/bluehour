@@ -89,7 +89,8 @@ public class GamePanel extends JPanel {
         BufferedImage frame = renderer.render(world);
         g.drawImage(frame, 0, 0, getWidth(), getHeight(), null);
 
-        // TODO: 벽이 보일 때까지 임시. 좌표를 글자로 띄워 이동을 확인한다
+        // 디버그용: 플레이어 위치와 방향을 글자로 띄워 이동을 확인한다
+        // TODO: 나중에 설정의 '디버그 표시'로 켜고 끄게 한다
         // 렌더러 그림 다음에 그려야 그 위에 보인다. y는 글자 바닥선 위치
         g.setColor(Color.WHITE);
         g.drawString(
