@@ -19,8 +19,9 @@ import java.awt.image.BufferedImage;
 
 // [2]~[5]는 세로줄 640개마다 반복한다. 플레이어는 움직이지 않고 계산만 한다.
 
-// 참고: docs/dev/study.md 3번, Lode 레이캐스팅 튜토리얼(lodev.org),
-//      claude-samples/explainer/raycast-dda.html (브라우저로 열어 한 걸음씩 볼 수 있다)
+// 참고: Lode Vandevenne의 레이캐스팅 튜토리얼 https://lodev.org/cgtutor/raycasting.html
+//      (DDA 방법과 변수 이름 deltaDist, sideDist, perpWallDist를 여기서 따왔다)
+//      docs/dev/study.md 3번, claude-samples/explainer/raycast-dda.html (브라우저로 열어 한 걸음씩 볼 수 있다)
 public class RaycastRenderer {
     // 내부 해상도. 연산량을 줄이기 위해 작게 그리고 GamePanel이 2배로 늘려 붙인다.
     private static final int RENDER_WIDTH = 640;
@@ -120,9 +121,11 @@ public class RaycastRenderer {
             }
 
             // [4] DDA
-            // 어느 쪽 경계선을 넘어서 벽에 닿았나: 0 = 세로선(x 경계), 1 = 가로선(y 경계)
-            // [5]에서 벽까지 거리 계산과 벽 밝기에 쓴다
-            int side = 0;
+            // 어느 쪽 경계선을 넘어서 벽에 닿았나: true = 세로선(x 경계), false = 가로선(y 경계)
+            // [5]에서 벽까지 거리 계산과 벽 밝기에 쓴다.
+            // Lode 튜토리얼과 DDA 설명 페이지의 side와 같다 (side 0 = true, side 1 = false)
+            // 처음 값은 아무거나 괜찮다(while이 반드시 한 번은 덮어쓴다). 지역 변수는 값을 넣어야 쓸 수 있다
+            boolean hitVerticalLine = true;
             boolean hit = false;
 
             // 더 가까운 경계선부터 한 칸씩 넘으며 벽을 찾는다.
@@ -133,12 +136,12 @@ public class RaycastRenderer {
                     // 세로선이 더 가깝다 → 넘어서 옆 칸(x)으로. 다음 세로선은 간격만큼 더 멀다
                     sideDistX += deltaDistX;
                     mapX += stepX;
-                    side = 0;
+                    hitVerticalLine = true;
                 } else {
                     // 가로선이 더 가깝다(또는 같다) → 넘어서 위아래 칸(y)으로
                     sideDistY += deltaDistY;
                     mapY += stepY;
-                    side = 1;
+                    hitVerticalLine = false;
                 }
                 // 새로 들어간 칸이 벽이면 이 광선의 벽 찾기를 끝낸다
                 if (floor.isWall(mapX, mapY)) {
@@ -152,7 +155,7 @@ public class RaycastRenderer {
             // 광선 방향을 dir + plane × cameraX로 만들었기 때문에 이 값은 자동으로
             // 카메라 평면 기준 수직 거리다 (광선 길이를 그대로 쓰면 생기는 어안 효과가 없다)
             double perpWallDist;
-            if (side == 0) {
+            if (hitVerticalLine) {
                 perpWallDist = sideDistX - deltaDistX;
             } else {
                 perpWallDist = sideDistY - deltaDistY;
@@ -165,7 +168,7 @@ public class RaycastRenderer {
 
             // 세로선 벽과 가로선 벽을 다른 밝기로 칠해 모서리가 보이게 한다 (입체감).
             // 이 세로줄 x 하나만 가로 1픽셀로 칠한다
-            g.setColor(side == 0 ? WALL_COLOR : WALL_DARK_COLOR);
+            g.setColor(hitVerticalLine ? WALL_COLOR : WALL_DARK_COLOR);
             g.fillRect(x, drawStart, 1, lineHeight);
         }
 
