@@ -38,8 +38,8 @@ Java 21 / Gradle 9.6.1 / 패키지 `bluehour`
 ## 처음 한 번
 
 ```bash
-git clone https://github.com/pandemoniummm/java-teamproject.git
-cd java-teamproject
+git clone https://github.com/pandemoniummm/bluehour.git
+cd bluehour
 ./gradlew build
 ```
 
@@ -61,7 +61,7 @@ JDK는 따로 설치하지 않아도 됩니다. 처음 빌드는 필요한 것�
 ## 폴더 구조
 
 ```
-java-teamproject/
+bluehour/
 ├── app/src/main/java/bluehour/   소스 코드
 ├── app/src/main/resources/       맵, 효과음, 이미지 (아래 "리소스 파일")
 ├── app/src/test/java/bluehour/   테스트
