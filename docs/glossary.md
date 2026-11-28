@@ -17,6 +17,10 @@
 | `(int)` 형변환 | 소수점을 **버린다** (반올림 아님). 실수 위치 → 칸 번호. `(int) (x + dx)`처럼 더한 다음에 바꾼다 | `Player.move` |
 | `char` 비교 | `==`로 비교한다. 문자열(`String`)과 달리 `equals`가 필요 없다 | `c == START` |
 | 대소문자 구분 | `isWall`과 `iswall`은 다른 이름이다 | - |
+| 화살표 `switch` (`case 값 ->`) | 자바 14부터. 화살표 오른쪽 하나만 실행하고 끝나서 `break`가 필요 없다 (옛 방식 `case 값:`은 `break`를 빼먹으면 아래 case까지 실행됨 = fall-through). 한 `switch` 안에서 두 방식을 섞을 수 없다. 값을 돌려줄 수도 있다 (`String s = switch (...) { case A -> "a"; default -> "b"; };`) | `InputState.setKey` |
+| `switch`의 `default` | 팀 checkstyle이 `default` 없는 `switch`를 막는다. 할 일이 없으면 `default -> { // 무시 }`처럼 주석을 넣는다 | `InputState.setKey` |
+| `boolean` getter | `get` 대신 `is`로 시작하는 게 관례 (`isForward()`) | `InputState` |
+| VS Code 코드 생성 | 우클릭 → Source Action → Generate Getters. 필드가 있어야 메뉴가 보인다. AI가 아니라 필드 이름을 보고 정해진 모양을 찍어내는 기능 | - |
 
 ## 2. 파일 읽기와 예외
 
