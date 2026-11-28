@@ -75,7 +75,7 @@ java-teamproject/
 └── .github/, .githooks/          CI와 커밋 검사
 ```
 
-소스 코드는 담당별 하위 패키지(`engine`, `model`, `ui`)로 나눌 계획이다 ([docs/dev/design.md](docs/dev/design.md)의 8번, 아직 확정 전).
+소스 코드는 담당별 하위 패키지(`engine`, `model`, `ui`)로 나눈다 ([docs/dev/design.md](docs/dev/design.md)의 8번).
 
 [claude-samples/](claude-samples/README.md)는 맵 읽기와 1인칭 화면 예시다. **읽고 이해하는 용도이고, 그대로 복사해서 쓰지 않는다.** 실행 방법은 그 폴더의 README에 있다.
 

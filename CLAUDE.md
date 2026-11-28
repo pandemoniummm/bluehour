@@ -19,13 +19,13 @@
 
 - Java 21, Gradle 9.6.1, Swing, 기본 패키지 `bluehour`
 - 로직이 화면에 알리는 방법은 **이벤트 목록**(`ArrayList<GameEvent>`). 리스너는 쓰지 않는다 ([docs/dev/design.md](docs/dev/design.md) 4번)
-- 담당: 지환 엔진, 량현 게임 로직, 민지 콘텐츠와 화면. 하위 패키지 구조(`engine`, `model`, `ui`)는 아직 추천안이다
+- 담당: 지환 엔진, 량현 게임 로직, 민지 콘텐츠와 화면. 하위 패키지는 `engine`(지환), `model`(로직), `ui`(화면)
 
 ## 미결 사항 — 임의로 확정하지 말 것
 
 아래가 필요한 코드는 설정값이나 인터페이스로 분리하고 `// TODO(미결): ...` 주석을 남긴다.
 
-- `docs/dev/design.md` 9번의 미정 항목: `WorldView` 여부, 하위 패키지 구조, 1인칭 실패 시 `TopDownRenderer` 범위, 1인 축소 시 `Character` 구조
+- `Character`의 메서드와 능력치 (량현 담당, [docs/dev/design.md](docs/dev/design.md) 9번)
 - 캐릭터 색, 초상화 방식(이미지 / 코드 실루엣), 자막 위치, TTS 약관, 수업에서 실제로 다루는 범위 ([TODO.md](TODO.md))
 - 기획 문서(`docs/`)의 설정과 대사는 요청 없이 바꾸지 않는다. 의견을 물으면 답만 하고, 수정은 명확히 요청받은 뒤에 한다.
 
