@@ -2,6 +2,7 @@ package bluehour.engine;
 
 import bluehour.model.World;
 import bluehour.ui.Menu;
+import bluehour.ui.Settings;
 import java.awt.CardLayout;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
@@ -16,6 +17,7 @@ public class GameWindow extends JFrame {
     // 카드(화면) 이름. add와 show에 같은 글자를 써야 해서 상수로 둔다 (오타가 나도 에러 없이 화면만 안 바뀜)
     private static final String MENU_CARD = "menu";
     private static final String GAME_CARD = "game";
+    private static final String SETTINGS_CARD = "settings";
 
     // CardLayout: 화면 여러 장을 겹쳐 두고 이름으로 한 장만 보여 주는 배치관리자 (교재 8.4, 335쪽)
     // show()로 카드를 바꿀 때 다시 써야 해서 필드로 저장한다
@@ -33,18 +35,24 @@ public class GameWindow extends JFrame {
         setResizable(false); // 창 크기 조절 금지
         setLocationRelativeTo(null); // 화면 정가운데에 뜨도록
 
-        // menu는 버튼 연결에만 쓰고 생성자 밖에서는 안 쓰니 지역 변수로 둔다
+        // menu, settings는 버튼 연결에만 쓰고 생성자 밖에서는 안 쓰니 지역 변수로 둔다
+        // (감도·볼륨 값을 게임에 넘길 때 settings를 필드로 올린다)
         Menu menu = new Menu(WINDOW_WIDTH, WINDOW_HEIGHT);
+        Settings settings = new Settings(WINDOW_WIDTH, WINDOW_HEIGHT);
         panel = new GamePanel(world);
         cards = new CardLayout();
         root = new JPanel(cards);
         root.add(menu, MENU_CARD); // 처음 넣은 카드가 처음에 보인다. 그래서 메뉴를 먼저
         root.add(panel, GAME_CARD);
+        root.add(settings, SETTINGS_CARD);
         add(root);
 
         // 버튼 연결. ActionListener는 메서드가 하나라 람다로 짧게 쓴다
         menu.getStartButton().addActionListener(e -> startGame());
+        menu.getSettingsButton().addActionListener(e -> cards.show(root, SETTINGS_CARD));
         menu.getExitButton().addActionListener(e -> confirmExit());
+        // TODO: 일시정지에서 열면 일시정지로 돌아가게 (ESC 일시정지 연결할 때)
+        settings.getBackButton().addActionListener(e -> cards.show(root, MENU_CARD));
     }
 
     // START 버튼이 부른다. 게임 카드로 바꾸고 루프를 켠다.
