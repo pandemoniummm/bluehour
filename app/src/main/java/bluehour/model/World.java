@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 // 게임 상태를 한 곳에 모음. 지금은 맵, 플레이어, 이벤트 목록.
-// 렌더러와 화면은 getter로 읽기만 하고, 상태는 World(로직)만 바꾼다 (docs/design.md 2번).
+// 렌더러와 화면은 getter로 읽기만 하고, 상태는 World(로직)만 바꾼다 (docs/dev/design.md 2번).
 // 팀원 코드가 붙는 자리: 퍼즐·로봇 같은 로직은 여기서 상태를 바꾸고, 화면에 알릴 일은 addEvent로 남긴다.
 public class World {
     private static final double CELL_CENTER = 0.5; // 칸 번호 -> 칸 한가운데 좌표
@@ -35,7 +35,7 @@ public class World {
         return player;
     }
 
-    // --- 이벤트 목록 (docs/design.md 4번) ---
+    // --- 이벤트 목록 (docs/dev/design.md 4번) ---
     // 로직은 addEvent로 남기기만 하고 화면을 직접 부르지 않는다. 그래서 로직이 Swing을 몰라도 된다.
     // 화면은 매 프레임 로직 갱신이 끝난 뒤 getEvents()로 가져가 아는 이벤트만 처리하고 clearEvents()로 비운다.
 
