@@ -16,10 +16,7 @@ public class App {
         // 창 만들기
         GameWindow window = new GameWindow(world);
 
-        // 화면에 띄우기
+        // 화면에 띄우기: 메뉴가 먼저 보이고, 게임 루프는 START 버튼이 켠다
         window.setVisible(true);
-
-        // 루프 시작 (창이 뜬 다음에)
-        window.start();
     }
 }
