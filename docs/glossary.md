@@ -17,6 +17,9 @@
 | `(int)` 형변환 | 소수점을 **버린다** (반올림 아님). 실수 위치 → 칸 번호. `(int) (x + dx)`처럼 더한 다음에 바꾼다 | `Player.move` |
 | `char` 비교 | `==`로 비교한다. 문자열(`String`)과 달리 `equals`가 필요 없다 | `c == START` |
 | 대소문자 구분 | `isWall`과 `iswall`은 다른 이름이다 | - |
+| 익명 클래스 | 이름 없는 클래스를 그 자리에서 만들어 바로 넘긴다 (`new KeyAdapter() { ... }`). 바깥 클래스의 필드(`input`)를 그대로 쓸 수 있다. 메서드가 여러 개인 리스너나 클래스를 상속해야 할 때 쓴다 | `GamePanel` 키·포커스 리스너 |
+| 어댑터 (`KeyAdapter`, `FocusAdapter`) | 리스너 인터페이스의 메서드를 전부 빈 상태로 미리 구현해 둔 클래스. 상속해서 필요한 것만 덮어쓰면 된다 (`KeyListener`를 직접 구현하면 안 쓰는 `keyTyped`도 만들어야 함) | `GamePanel` |
+| 람다 `e -> tick()` | 메서드 하나짜리 인터페이스(함수형 인터페이스)를 짧게 쓰는 문법. 자바 8부터. "받는 값 -> 할 일". 익명 클래스의 껍데기를 생략한 것과 같다. 메서드가 여러 개거나(`KeyListener`) 클래스(`KeyAdapter`)를 대신할 때는 못 쓴다 | `GamePanel`의 `Timer` |
 | 삼항 연산자 `조건 ? A : B` | 조건이 참이면 A, 거짓이면 B. `input.isForward() ? 1 : 0`은 "W가 눌렸으면 1, 아니면 0" | `World.update` |
 | 눌림 → 방향 숫자 | `(오른쪽 ? 1 : 0) - (왼쪽 ? 1 : 0)`. 둘 다 누르면 0으로 상쇄. **빼는 순서가 + 방향을 정한다** (거꾸로 쓰면 컴파일은 되는데 반대로 움직임) | `World.update` |
 | 화살표 `switch` (`case 값 ->`) | 자바 14부터. 화살표 오른쪽 하나만 실행하고 끝나서 `break`가 필요 없다 (옛 방식 `case 값:`은 `break`를 빼먹으면 아래 case까지 실행됨 = fall-through). 한 `switch` 안에서 두 방식을 섞을 수 없다. 값을 돌려줄 수도 있다 (`String s = switch (...) { case A -> "a"; default -> "b"; };`) | `InputState.setKey` |
