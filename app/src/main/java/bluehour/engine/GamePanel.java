@@ -7,6 +7,7 @@ import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
+import java.awt.image.BufferedImage;
 import javax.swing.JPanel;
 import javax.swing.Timer;
 
@@ -20,6 +21,7 @@ public class GamePanel extends JPanel {
 
     private final World world;
     private final InputState input = new InputState();
+    private final RaycastRenderer renderer = new RaycastRenderer();
     // javax.swing.Timer: tick()을 화면 그리는 스레드에서 실행한다.
     // 그래서 로직 갱신과 그리기가 동시에 일어나지 않는다 (별도 Thread를 쓰면 같은 데이터를 동시에 건드림)
     private final Timer timer;
@@ -81,11 +83,14 @@ public class GamePanel extends JPanel {
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g); // 지난 그림 지우기 등 JPanel 원래 동작
-        g.setColor(Color.BLACK);
-        g.fillRect(0, 0, getWidth(), getHeight());
 
-        // TODO: 렌더러 전까지 임시. 좌표를 글자로 띄워 이동을 확인한다 (나중에 1인칭 화면으로 교체)
-        // 나중에 그린 것이 위에 올라가므로 배경 다음에 글자. y는 글자 바닥선 위치
+        // 렌더러가 그린 640×360 그림을 패널 크기(1280×720)로 늘려서 붙인다.
+        // 마지막 null은 이미지 로딩 알림용인데, 이미 다 그린 그림이라 필요 없다
+        BufferedImage frame = renderer.render(world);
+        g.drawImage(frame, 0, 0, getWidth(), getHeight(), null);
+
+        // TODO: 벽이 보일 때까지 임시. 좌표를 글자로 띄워 이동을 확인한다
+        // 렌더러 그림 다음에 그려야 그 위에 보인다. y는 글자 바닥선 위치
         g.setColor(Color.WHITE);
         g.drawString(
                 "pos = " + world.getPlayer().getPosX() + ", " + world.getPlayer().getPosY(),
