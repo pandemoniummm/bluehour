@@ -5,6 +5,7 @@ package bluehour.model;
 public class Player {
     // 속도를 초 단위로 두고 이동량을 속도 × dt로 계산해서, 컴퓨터 속도(FPS)와 상관없이 같은 속도로 걷는다
     private static final double MOVE_SPEED = 3.0; // 초당 칸
+
     // 방향 길이 1에 평면 반쪽 길이 0.66 -> 한쪽 약 33도, 합쳐서 시야각 약 66도
     private static final double FOV_PLANE = 0.66; // 카메라 평면 길이
 

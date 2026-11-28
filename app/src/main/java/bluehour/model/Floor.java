@@ -11,6 +11,7 @@ import java.util.List;
 // 층 하나의 맵. 맵 파일을 읽어 2차원 배열로 저장하고, 벽인지 알려준다.
 // '#'은 벽, 'S'는 시작 위치, 나머지는 걸을 수 있는 칸.
 public class Floor {
+    // 맵 파일 글자 (문 'D', 아이템 '?' 등을 추가할 때 여기에)
     private static final char WALL = '#';
     private static final char START = 'S';
 

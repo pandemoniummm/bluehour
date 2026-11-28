@@ -36,6 +36,18 @@ public class InputState {
         }
     }
 
+    // 모든 키를 안 눌림으로. 창이 포커스를 잃으면 부른다.
+    // 키를 누른 채 다른 창으로 가면 keyReleased가 안 와서 혼자 계속 걷는 버그를 막는다.
+    public void clear() {
+        forward = false;
+        backward = false;
+        strafeLeft = false;
+        strafeRight = false;
+        turnLeft = false;
+        turnRight = false;
+        interact = false;
+    }
+
     // World가 읽는 getter. boolean이라 get 대신 is로 시작한다. setter는 없다 (바꾸는 건 setKey와 clear로만)
     public boolean isForward() {
         return forward;
@@ -63,17 +75,5 @@ public class InputState {
 
     public boolean isInteract() {
         return interact;
-    }
-
-    // 모든 키를 안 눌림으로. 창이 포커스를 잃으면 부른다.
-    // 키를 누른 채 다른 창으로 가면 keyReleased가 안 와서 혼자 계속 걷는 버그를 막는다.
-    public void clear() {
-        forward = false;
-        backward = false;
-        strafeLeft = false;
-        strafeRight = false;
-        turnLeft = false;
-        turnRight = false;
-        interact = false;
     }
 }

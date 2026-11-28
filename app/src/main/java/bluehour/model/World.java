@@ -9,6 +9,7 @@ import java.util.List;
 // 팀원 코드가 붙는 자리: 퍼즐·로봇 같은 로직은 여기서 상태를 바꾸고, 화면에 알릴 일은 addEvent로 남긴다.
 public class World {
     private static final double CELL_CENTER = 0.5; // 칸 번호 -> 칸 한가운데 좌표
+
     private static final double TURN_SPEED = 2.0; // 키보드 회전 속도, 초당 라디안(약 115도)
 
     // 셋 다 final: 다른 객체로 바뀌지는 않고 안의 상태(플레이어 위치, 목록 내용)만 바뀐다
