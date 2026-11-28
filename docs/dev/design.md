@@ -53,8 +53,9 @@ world.addEvent(new ClueFound("N_8F_NOTE"));
 
 // UI: 매 프레임, 로직 갱신이 끝난 뒤에 가져가서 처리하고 비운다
 for (GameEvent e : world.getEvents()) {
-    if (e instanceof ClueFound c) {
-        showPopup(c.id());
+    if (e instanceof ClueFound) {
+        ClueFound c = (ClueFound) e; // 교재 방식: 확인한 뒤 형변환 (study.md "교재 밖, 쓰지 않는다")
+        showPopup(c.getId());
     }
 }
 world.clearEvents();
