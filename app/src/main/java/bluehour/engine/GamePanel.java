@@ -1,15 +1,99 @@
 package bluehour.engine;
 
+import bluehour.model.World;
 import java.awt.Color;
 import java.awt.Graphics;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
 import javax.swing.JPanel;
+import javax.swing.Timer;
 
-// Gamewindow 안의 내용물을 그린다.
+// 게임 화면 패널. 키 입력을 받고, 게임 루프(Timer)를 돌리고, 화면을 그린다.
+// 한 프레임: 키 → InputState 기록 / Timer → tick() → world.update → repaint() → paintComponent
 public class GamePanel extends JPanel {
+    private static final int FRAME_MS = 16; // 타이머 간격: 목표 약 60fps
+    private static final double MAX_DT = 0.05; // 한 프레임 최대 0.05초(벽 뚫기 방지)
+    // System.nanoTime()의 나노초를 초로 바꾸는 값. .0이 있어야 정수 나눗셈(소수점 버림)이 안 된다
+    private static final double NANOS_PER_SECOND = 1_000_000_000.0;
+
+    private final World world;
+    private final InputState input = new InputState();
+    // javax.swing.Timer: tick()을 화면 그리는 스레드에서 실행한다.
+    // 그래서 로직 갱신과 그리기가 동시에 일어나지 않는다 (별도 Thread를 쓰면 같은 데이터를 동시에 건드림)
+    private final Timer timer;
+    private long lastTime; // 지난 프레임 시각 (나노초). nanoTime 값이 커서 int가 아니라 long
+
+    // 키 입력, 포커스, 타이머를 연결한다. 루프는 start()에서 시작한다
+    public GamePanel(World world) {
+        this.world = world;
+        setFocusable(true); // 키를 받으려면 포커스를 가질 수 있어야 한다
+        enableInputMethods(false); // 한글 입력기를 꺼서 한/영 상태와 상관없이 원래 키 코드가 오게 한다
+
+        // 눌림·뗌을 InputState에 기록만 한다. 실제 이동은 tick()에서 매 프레임 일정하게
+        // 익명 클래스 + 어댑터: KeyListener는 메서드가 3개라 람다를 못 쓰고, 필요한 두 개만 덮어쓴다
+        addKeyListener(
+                new KeyAdapter() {
+                    @Override
+                    public void keyPressed(KeyEvent e) {
+                        input.setKey(e.getKeyCode(), true);
+                    }
+
+                    @Override
+                    public void keyReleased(KeyEvent e) {
+                        input.setKey(e.getKeyCode(), false);
+                    }
+                });
+
+        // 다른 창으로 가면 모든 키를 뗀 것으로 처리(계속 걷는 버그 방지)
+        addFocusListener(
+                new FocusAdapter() {
+                    @Override
+                    public void focusLost(FocusEvent e) {
+                        input.clear();
+                    }
+                });
+
+        // FRAME_MS마다 tick()을 부른다. ActionListener는 메서드가 하나라 람다로 짧게 쓴다
+        timer = new Timer(FRAME_MS, e -> tick());
+    }
+
+    // 루프 시작. 창이 화면에 뜬 다음에 부른다 (포커스 요청은 창이 보여야 먹힌다)
+    public void start() {
+        lastTime = System.nanoTime(); // 첫 프레임 dt의 기준점
+        timer.start();
+        requestFocusInWindow();
+    }
+
+    // 한 프레임: 흐른 시간 계산 → 로직 갱신 → 다시 그리기 요청
+    private void tick() {
+        long now = System.nanoTime();
+        double dt = (now - lastTime) / NANOS_PER_SECOND; // 지난 프레임부터 흐른 초
+        lastTime = now; // 빼먹으면 기준점이 그대로라 dt가 점점 커진다
+        dt = Math.min(dt, MAX_DT); // 창 드래그 등으로 dt가 튀면 한 번에 멀리 가서 벽을 뚫으므로 자른다
+        world.update(dt, input);
+        repaint(); // 그리기 요청만 한다. Swing이 곧 paintComponent를 부른다
+    }
+
+    // Swing이 다시 그려야 할 때 부른다 (repaint 요청, 창이 처음 뜨거나 가려졌다 보일 때).
+    // 상태는 읽기만 한다. 여기서 바꾸면 창을 흔들기만 해도 게임이 진행된다
     @Override
     protected void paintComponent(Graphics g) {
-        super.paintComponent(g);
+        super.paintComponent(g); // 지난 그림 지우기 등 JPanel 원래 동작
         g.setColor(Color.BLACK);
         g.fillRect(0, 0, getWidth(), getHeight());
+
+        // TODO: 렌더러 전까지 임시. 좌표를 글자로 띄워 이동을 확인한다 (나중에 1인칭 화면으로 교체)
+        // 나중에 그린 것이 위에 올라가므로 배경 다음에 글자. y는 글자 바닥선 위치
+        g.setColor(Color.WHITE);
+        g.drawString(
+                "pos = " + world.getPlayer().getPosX() + ", " + world.getPlayer().getPosY(),
+                20,
+                30);
+        g.drawString(
+                "dir = " + world.getPlayer().getDirX() + ", " + world.getPlayer().getDirY(),
+                20,
+                50);
     }
 }
