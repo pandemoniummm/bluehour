@@ -32,6 +32,8 @@ public class RaycastRenderer {
     private static final Color FLOOR_COLOR = new Color(0x282828); // 어두운 회색
     private static final Color WALL_COLOR = new Color(0x8A8F99); // 세로선 벽 (밝음)
     private static final Color WALL_DARK_COLOR = new Color(0x5C616B); // 가로선 벽 (어두움)
+    private static final Color DOOR_COLOR = new Color(0x7A5C3E); // 세로선 문 (밝음)
+    private static final Color DOOR_DARK_COLOR = new Color(0x523D29); // 가로선 문 (어두움)
 
     // 화면을 그릴 도화지 한 장 (640×360). render()가 매 프레임 이 위에 덮어 그린다.
     // 프레임마다 new로 새로 만들지 않는 이유: 1초에 60장씩 생기고 버려져서
@@ -166,9 +168,14 @@ public class RaycastRenderer {
             int lineHeight = (int) (RENDER_HEIGHT / perpWallDist);
             int drawStart = RENDER_HEIGHT / 2 - lineHeight / 2;
 
-            // 세로선 벽과 가로선 벽을 다른 밝기로 칠해 모서리가 보이게 한다 (입체감).
+            // 광선이 멈춘 칸(mapX, mapY)이 닫힌 문이면 문 색, 아니면 벽 색으로 칠해 멀리서도 구분되게 한다.
+            // 문도 벽처럼 세로선과 가로선을 다른 밝기로 칠해 모서리가 보이게 한다 (입체감).
             // 이 세로줄 x 하나만 가로 1픽셀로 칠한다
-            g.setColor(hitVerticalLine ? WALL_COLOR : WALL_DARK_COLOR);
+            if (floor.isDoor(mapX, mapY)) {
+                g.setColor(hitVerticalLine ? DOOR_COLOR : DOOR_DARK_COLOR);
+            } else {
+                g.setColor(hitVerticalLine ? WALL_COLOR : WALL_DARK_COLOR);
+            }
             g.fillRect(x, drawStart, 1, lineHeight);
         }
 
