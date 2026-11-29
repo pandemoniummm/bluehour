@@ -1,5 +1,6 @@
 package bluehour.engine;
 
+import bluehour.model.Script;
 import bluehour.model.World;
 import bluehour.ui.EndingScreen;
 import bluehour.ui.Exit;
@@ -33,8 +34,8 @@ public class GameWindow extends JFrame {
     // startGame()에서 루프를 켜기 위해 저장 (add(new GamePanel())로 바로 넘기면 다시 꺼낼 수 없다)
     private final GamePanel panel;
 
-    // World는 App이 만들어 넘긴다. 창은 그걸 패널에 전달만 한다
-    public GameWindow(World world) {
+    // World와 Script는 App이 만들어 넘긴다. 창은 그걸 패널에 전달만 한다
+    public GameWindow(World world, Script script) {
         super("BLUE HOUR");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
 
@@ -58,7 +59,7 @@ public class GameWindow extends JFrame {
         // 엔딩 때 할 일을 넘긴다.
         // GamePanel 생성자의 두번째 인자가 Runnable이므로 람다가 Runnable이 되고
         // cards.show()는 엔딩 이벤트가 왔을 때 onEnding.run()에서 실행된다
-        panel = new GamePanel(world, () -> cards.show(root, ENDING_CARD));
+        panel = new GamePanel(world, script, () -> cards.show(root, ENDING_CARD));
 
         // 처음 넣은 카드가 처음에 보인다. 그래서 메뉴를 먼저
         root.add(menu, MENU_CARD);
