@@ -15,6 +15,7 @@ import java.util.Map;
 public class Script {
     private static final String COMMENT = "#";
     private static final char SEPARATOR = '=';
+    private static final int NOT_FOUND = -1; // indexOf가 글자를 못 찾았을 때 돌려주는 값
 
     // ID -> 문장 표. 생성자에서 한 번 채우고 get()으로 꺼내기만 한다
     private final Map<String, String> lines = new HashMap<>();
@@ -47,11 +48,11 @@ public class Script {
     // split 대신 indexOf: 첫 =만 기준으로 잘라 문장 안의 =가 잘리지 않게
     private Script(List<String> rows) {
         for (String line : rows) {
-            // 이 줄의 첫 '=' 위치(번호). 없으면 -1
+            // 이 줄의 첫 '=' 위치(번호). 없으면 NOT_FOUND
             int separator = line.indexOf(SEPARATOR);
 
             // 빈 줄, #로 시작하는 줄(주석), =가 없는 줄은 건너뛴다
-            if (line.isEmpty() || line.startsWith(COMMENT) || separator == -1) {
+            if (line.isEmpty() || line.startsWith(COMMENT) || separator == NOT_FOUND) {
                 continue;
             }
             String id = line.substring(0, separator); // '=' 바로 앞까지
