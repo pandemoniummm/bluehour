@@ -17,6 +17,8 @@ public class World {
     private final Player player;
     // 변수 타입은 List(약속), 실제 객체는 ArrayList(구현). 받는 쪽은 어떤 목록인지 몰라도 된다
     private final List<GameEvent> events = new ArrayList<>();
+    // 지난 프레임에 E가 눌려 있었는지. "누른 순간 한 번"을 판정할 때 쓴다 (처음엔 false)
+    private boolean wasInteract;
 
     // 맵을 받아 시작 칸 한가운데에 플레이어를 세운다
     public World(Floor floor) {
@@ -56,6 +58,7 @@ public class World {
 
     // 한 프레임 진행. 게임 루프(GamePanel)가 매 프레임 부른다.
     // 눌린 키를 방향 숫자(-1, 0, 1)로 바꿔 플레이어를 움직이고 돌린다.
+    // E를 막 누른 프레임이면 interact()로 바로 앞 칸과 상호작용한다.
     public void update(double dt, InputState input) {
         // 눌림(true/false) -> 방향 숫자. 조건 ? 1 : 0 은 "눌렸으면 1, 아니면 0" (삼항 연산자)
         // 먼저 쓰는 쪽이 + 방향이다 (Player에서 앞, 오른쪽이 +). 둘 다 누르면 0으로 상쇄
@@ -68,5 +71,27 @@ public class World {
         // 회전은 각도를 넘긴다: 방향 × 초당 회전 속도 × 흐른 시간
         // 여기서 곱하는 이유: 나중에 붙일 마우스 회전은 dt를 안 곱해서(움직인 거리 × 감도) 계산이 다르다
         player.rotate(turn * TURN_SPEED * dt);
+
+        // E는 누르고 있는 동안 매 프레임 true라서, 지난 프레임과 비교해 "막 누른 순간"만 잡는다.
+        // 안 그러면 꾹 누를 때 팝업 같은 일이 매 프레임 반복된다.
+        // 순서 주의: 비교를 먼저 하고 wasInteract를 갱신한다 (거꾸로 하면 항상 false)
+        boolean interactPressed = input.isInteract() && !wasInteract;
+        wasInteract = input.isInteract();
+
+        if (interactPressed) {
+            interact();
+        }
+    }
+
+    // E를 누른 순간 한 번 부른다. E로 하는 일(지금은 문 열기, 나중에 카드키 줍기·단서 보기)을 여기 모은다
+    private void interact() {
+        // dir은 길이가 1인 바라보는 방향이라 내 위치에 더하면 한 칸 앞이 된다.
+        // (int)로 소수점을 버려 칸 번호로 바꾼다 (15.7 -> 15번 칸)
+        int frontX = (int) (player.getPosX() + player.getDirX());
+        int frontY = (int) (player.getPosY() + player.getDirY());
+        // openDoor는 package-private라 같은 model 패키지인 World에서만 부를 수 있다
+        if (floor.isDoor(frontX, frontY)) {
+            floor.openDoor(frontX, frontY);
+        }
     }
 }
