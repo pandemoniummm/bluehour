@@ -1,5 +1,7 @@
 package bluehour.engine;
 
+import bluehour.model.Ending;
+import bluehour.model.GameEvent;
 import bluehour.model.World;
 import java.awt.Color;
 import java.awt.Graphics;
@@ -12,7 +14,8 @@ import javax.swing.JPanel;
 import javax.swing.Timer;
 
 // 게임 화면 패널. 키 입력을 받고, 게임 루프(Timer)를 돌리고, 화면을 그린다.
-// 한 프레임: 키 → InputState 기록 / Timer → tick() → world.update → repaint() → paintComponent
+// 한 프레임: 키 -> InputState 기록
+//          / Timer -> tick() -> world.update -> handleEvents -> repaint() -> paintComponent
 public class GamePanel extends JPanel {
     // 화면 왼쪽 위에 플레이어 위치·방향 글자를 띄울지. 개발할 땐 true, 시연·녹화할 땐 false
     private static final boolean SHOW_DEBUG = false;
@@ -30,9 +33,15 @@ public class GamePanel extends JPanel {
     private final Timer timer;
     private long lastTime; // 지난 프레임 시각 (나노초). nanoTime 값이 커서 int가 아니라 long
 
-    // 키 입력, 포커스, 타이머를 연결한다. 루프는 start()에서 시작한다
-    public GamePanel(World world) {
+    // 엔딩 이벤트가 오면 실행할 일. GamePanel은 엔딩 화면을 몰라서
+    // GameWindow가 생성자로 넘겨준다. Runnable은 run() 하나짜리 인터페이스
+    private final Runnable onEnding;
+
+    // 키 입력, 포커스, 타이머를 연결한다. 루프는 start()에서 시작한다.
+    // 엔딩 때 할 일(onEnding)은 창이 넘겨준다
+    public GamePanel(World world, Runnable onEnding) {
         this.world = world;
+        this.onEnding = onEnding;
         setFocusable(true); // 키를 받으려면 포커스를 가질 수 있어야 한다
         enableInputMethods(false); // 한글 입력기를 꺼서 한/영 상태와 상관없이 원래 키 코드가 오게 한다
 
@@ -71,14 +80,31 @@ public class GamePanel extends JPanel {
         requestFocusInWindow();
     }
 
-    // 한 프레임: 흐른 시간 계산 → 로직 갱신 → 다시 그리기 요청
+    // 한 프레임: 흐른 시간 계산 -> 로직 갱신 -> 이벤트 처리 -> 다시 그리기 요청
     private void tick() {
         long now = System.nanoTime();
         double dt = (now - lastTime) / NANOS_PER_SECOND; // 지난 프레임부터 흐른 초
         lastTime = now; // 빼먹으면 기준점이 그대로라 dt가 점점 커진다
         dt = Math.min(dt, MAX_DT); // 창 드래그 등으로 dt가 튀면 한 번에 멀리 가서 벽을 뚫으므로 자른다
         world.update(dt, input);
+        handleEvents(); // 로직이 이번 프레임에 남긴 이벤트를 바로 처리
         repaint(); // 그리기 요청만 한다. Swing이 곧 paintComponent를 부른다
+    }
+
+    // World가 이번 프레임에 남긴 이벤트를 처리한다.
+    // update() 다음에 불러야 직전에 남긴 이벤트를 바로 읽는다.
+    private void handleEvents() {
+        // World에 쌓인 이벤트 목록을 하나씩 본다.
+        for (GameEvent event : world.getEvents()) {
+            // 이 이벤트가 엔딩이면 처리. 모르는 종류는 무시한다.
+            if (event instanceof Ending) {
+                timer.stop(); // 게임 루프를 멈춘다 (엔딩 화면 뒤에서 게임이 계속 돌지 않게)
+                onEnding.run(); // 창이 넘겨준 일 실행 -> 엔딩 화면으로 바뀐다
+            }
+        }
+        // 처리한 이벤트를 비운다. for 안에서 비우면 반복 중에 목록이 바뀌어 예외가 나서 밖에서 비운다.
+        // 비우지 않으면 다음 프레임에 같은 이벤트를 또 처리한다
+        world.clearEvents();
     }
 
     // Swing이 다시 그려야 할 때 부른다 (repaint 요청, 창이 처음 뜨거나 가려졌다 보일 때).
