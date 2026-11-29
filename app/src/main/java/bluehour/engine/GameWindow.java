@@ -4,6 +4,7 @@ import bluehour.model.World;
 import bluehour.ui.Menu;
 import bluehour.ui.Settings;
 import java.awt.CardLayout;
+import java.awt.Dimension;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
@@ -11,6 +12,8 @@ import javax.swing.JPanel;
 // 메인 게임 창. GameWindow는 JFrame 창 정의와 화면 전환만, 안의 내용물은 각 화면 패널이 그린다.
 // 메뉴를 먼저 보여 주고, START를 누르면 게임 화면으로 바꿔 게임 루프를 켠다.
 public class GameWindow extends JFrame {
+    // 창 안쪽(그림이 그려지는 곳) 크기. 제목 표시줄과 테두리는 pack()이 더한다.
+    // 렌더러의 640×360을 딱 2배로 늘리는 크기라 화면이 찌그러지지 않는다
     private static final int WINDOW_WIDTH = 1280;
     private static final int WINDOW_HEIGHT = 720;
 
@@ -31,9 +34,8 @@ public class GameWindow extends JFrame {
     public GameWindow(World world) {
         super("BLUE HOUR");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setSize(WINDOW_WIDTH, WINDOW_HEIGHT);
-        setResizable(false); // 창 크기 조절 금지
-        setLocationRelativeTo(null); // 화면 정가운데에 뜨도록
+        // 창 크기 조절 금지. pack()보다 먼저 불러야 한다 (윈도우는 이 설정에 따라 테두리 두께가 달라짐)
+        setResizable(false);
 
         // menu, settings는 버튼 연결에만 쓰고 생성자 밖에서는 안 쓰니 지역 변수로 둔다
         // (감도·볼륨 값을 게임에 넘길 때 settings를 필드로 올린다)
@@ -45,7 +47,15 @@ public class GameWindow extends JFrame {
         root.add(menu, MENU_CARD); // 처음 넣은 카드가 처음에 보인다. 그래서 메뉴를 먼저
         root.add(panel, GAME_CARD);
         root.add(settings, SETTINGS_CARD);
+        // 창 안쪽을 정확히 1280×720으로 만든다. setSize(1280, 720)은 제목 표시줄과 테두리까지
+        // 포함한 크기라 안쪽이 약 1264×681로 작아져서, 화면이 찌그러지고 메뉴 버튼이 치우쳤다.
+        // Dimension은 가로·세로 두 숫자를 묶은 크기 값이다
+        root.setPreferredSize(new Dimension(WINDOW_WIDTH, WINDOW_HEIGHT));
         add(root);
+        pack(); // 안쪽 희망 크기(root)에 제목 표시줄·테두리 두께를 더해 창 크기를 정한다
+        // 화면 정가운데에 뜨도록. 창 크기를 보고 가운데를 계산하므로 pack() 다음에 부른다
+        // (pack() 전에는 창 크기가 0이라 가운데에서 어긋난다)
+        setLocationRelativeTo(null);
 
         // 버튼 연결. ActionListener는 메서드가 하나라 람다로 짧게 쓴다
         menu.getStartButton().addActionListener(e -> startGame());
