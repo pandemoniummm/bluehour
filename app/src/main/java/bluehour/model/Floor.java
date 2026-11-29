@@ -8,13 +8,16 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
-// 층 하나의 맵. 맵 파일을 읽어 2차원 배열로 저장하고, 벽인지 문인지 알려준다.
-// '#'은 벽, 'D'는 닫힌 문, 'S'는 시작 위치, 나머지는 걸을 수 있는 칸.
+// 층 하나의 맵. 맵 파일을 읽어 2차원 배열로 저장하고, 칸이 무엇인지(벽, 문, 엘리베이터) 알려준다.
+// '#'은 벽, 'D'는 닫힌 문, '>'는 엘리베이터, 'S'는 시작 위치, 나머지는 걸을 수 있는 칸.
 public class Floor {
     // 맵 파일 글자 (아이템 '?' 등을 추가할 때 여기에)
     private static final char WALL = '#';
     private static final char START = 'S';
     private static final char DOOR = 'D';
+    // 엘리베이터. 렌더러는 바닥을 한 가지 색으로만 그려서 바닥에 둔 칸은 안 보인다.
+    // 그래서 문처럼 막힌 칸으로 두고 다른 색으로 그린다. 앞에서 E로 탄다
+    private static final char ELEVATOR = '>';
     private static final char EMPTY = '.'; // 걸을 수 있는 빈 칸. 문을 열면 이 글자로 바꾼다
 
     // 맵 글자를 그대로 저장한다. cells[y][x]: y(줄 번호)가 먼저, x(그 줄의 글자 위치)가 다음
@@ -97,21 +100,34 @@ public class Floor {
         return x >= 0 && y >= 0 && x < width() && y < height();
     }
 
-    // (x, y) 칸이 막혀 있는지. 벽과 닫힌 문을 막고, 맵 밖도 벽으로 친다.
+    // (x, y) 칸이 type 글자인지. 맵 밖이면 false.
+    // &&는 앞이 false면 뒤를 안 보므로, 맵 밖이면 cells를 읽지 않아 배열 범위 밖 예외가 안 난다.
+    // 칸 종류마다 같은 검사를 다시 쓰지 않도록 모은 도우미 메서드.
+    // private인 이유: 맵 파일 글자('D', '>')는 Floor 안에서만 알고, 밖은 isDoor 같은 메서드로만 묻게 한다
+    private boolean isCell(int x, int y, char type) {
+        return isInside(x, y) && cells[y][x] == type;
+    }
+
+    // (x, y) 칸이 막혀 있는지. 벽, 닫힌 문, 엘리베이터를 막고, 맵 밖도 벽으로 친다.
     // 광선이나 이동이 맵 밖으로 나가도 벽에 막힌다.
-    // Player.move와 렌더러가 이것만 보므로, 닫힌 문을 여기서 막으면 둘 다 고칠 필요가 없다.
+    // Player.move와 렌더러가 이것만 보므로, 막히는 칸을 여기에 더하면 둘 다 고칠 필요가 없다.
     public boolean isWall(int x, int y) {
         if (!isInside(x, y)) {
             return true;
         } else {
-            return (cells[y][x] == WALL) || (cells[y][x] == DOOR);
+            return cells[y][x] == WALL || isDoor(x, y) || isElevator(x, y);
         }
     }
 
     // (x, y) 칸이 닫힌 문인지. 렌더러가 문 색을 고르고, World가 E로 열 문을 찾을 때 쓴다.
-    // 맵 밖은 문이 아니다. &&는 앞이 false면 뒤를 안 보므로 맵 밖이면 cells를 읽지 않는다
+    // 맵 밖은 문이 아니다
     public boolean isDoor(int x, int y) {
-        return isInside(x, y) && cells[y][x] == DOOR;
+        return isCell(x, y, DOOR);
+    }
+
+    // (x, y) 칸이 엘리베이터인지. 렌더러가 엘리베이터 색을 고르고, World가 E로 탈 칸을 찾을 때 쓴다
+    public boolean isElevator(int x, int y) {
+        return isCell(x, y, ELEVATOR);
     }
 
     // 문을 열면 그 칸을 빈 칸으로 바꾼다. 부르기 전에 isDoor로 확인한다.
