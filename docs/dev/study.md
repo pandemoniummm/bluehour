@@ -69,7 +69,8 @@
 | `enableInputMethods(false)` | `GamePanel` | 한글 입력기가 켜져 있어도 원래 키 코드가 오게 한다 | 없음 (빼면 한글 모드에서 키가 안 먹을 수 있음) |
 | `StandardCharsets.UTF_8` | `Floor.load`, `Script.load` | 인코딩 이름 오타를 컴파일러가 잡는다. 한글 리소스 파일이 깨지지 않게 한다 | 문자열 `"UTF-8"` (13장) |
 | `FocusAdapter` | `GamePanel` | 다른 창으로 가면 모든 키를 뗀 것으로 처리한다 (계속 걷는 버그 방지). 어댑터 원리는 9.4와 같다 | `FocusListener`를 직접 구현 |
-| `Graphics2D`, `GradientPaint`, `RenderingHints` | `ui/Menu` 배경 | `Graphics`를 확장판으로 바꿔 그라데이션과 안티앨리어싱만 쓴다. 쓰는 줄은 네 줄이고 PR #25 설명에 한 줄씩 적었다 | 기본 `Graphics`의 `fillRect` (그라데이션 포기) |
+| `Graphics2D`, `GradientPaint`, `RenderingHints` | `ui/Menu` 배경, `GamePanel` 단서 상자 글자 | `Graphics`를 확장판으로 바꿔 그라데이션과 안티앨리어싱만 쓴다. `Menu`에서 쓰는 줄은 네 줄이고 PR #25 설명에 한 줄씩 적었다. 단서 상자는 글자 안티앨리어싱 한 줄 | 기본 `Graphics`의 `fillRect` (그라데이션 포기), 글자는 가장자리가 각진 채로 |
+| `FontMetrics` (`stringWidth`, `getHeight`, `getAscent`) (교재 쪽수 확인 전) | `GamePanel` 단서 상자, `ui/Exit` 제목 | 지금 글꼴로 글자가 몇 픽셀인지 잰다. 단서 문장을 상자 폭에 맞게 줄바꿈하고, 글자를 가운데·오른쪽에 맞춘다 | 글자 수로 어림잡기 (한글·영어 폭이 달라서 어긋남) |
 | `Dimension`, `setPreferredSize`, `pack()` (교재 쪽수 확인 전) | `GameWindow`, `UiPreview` | 창 **안쪽**을 정확히 1280×720으로 만든다. `setSize`는 제목 표시줄·테두리까지 포함한 크기라 안쪽이 작아져 화면이 찌그러졌다 | `setSize(1280, 720)` (안쪽이 약 1264×681) |
 | `String`의 `indexOf`, `substring`, `startsWith`, `isEmpty` (교재 쪽수 확인 전) | `Script` | `ID=문장`을 첫 `=` 기준으로 자른다. `split("=")`은 문장 안의 `=`까지 잘라서 쓰지 않는다 | 없음 |
 | `JSlider`, `ChangeListener` | `ui/Settings` | 음량·감도를 끌어서 고른다. 쓰는 법이 `JButton` + 리스너(10장)와 같다 | `JComboBox`로 단계 고르기 (10.9) |

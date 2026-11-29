@@ -48,17 +48,19 @@
 로직이 팝업을 직접 띄우면 Swing을 알게 된다 (원칙 2 위반). 대신 **이벤트 목록**을 남긴다. 목록은 수업에서 배운 `ArrayList<GameEvent>`다.
 
 ```java
-// 로직: 단서를 조사했을 때
-world.addEvent(new ClueFound("N_8F_NOTE"));
+// 로직: 교수님 앞에서 E를 눌렀을 때 (World.interact)
+addEvent(new Ending());
 
-// UI: 매 프레임, 로직 갱신이 끝난 뒤에 가져가서 처리하고 비운다
-for (GameEvent e : world.getEvents()) {
-    if (e instanceof ClueFound) {
-        ClueFound c = (ClueFound) e; // 교재 방식: 확인한 뒤 형변환 (study.md "교재 밖, 쓰지 않는다")
-        showPopup(c.getId());
+// UI: 매 프레임, 로직 갱신이 끝난 뒤에 가져가서 처리하고 비운다 (GamePanel.handleEvents)
+for (GameEvent event : world.getEvents()) {
+    if (event instanceof Ending) {
+        timer.stop();
+        onEnding.run();
     }
 }
 world.clearEvents();
+// 값을 담은 이벤트는 교재 방식으로 확인한 뒤 형변환해서 꺼낸다
+// (예: Broadcast b = (Broadcast) event; b.getId(). study.md "교재 밖, 쓰지 않는다")
 ```
 
 **이 방식을 고른 이유** (리스너 인터페이스와 비교해서 정했다)
@@ -68,11 +70,12 @@ world.clearEvents();
 
 | 이벤트 | 받는 쪽 |
 | --- | --- |
-| `ClueFound(id)` | 단서 팝업 |
 | `Subtitle(id)` | 자막 |
 | `Broadcast(id)` | 방송 (소리 + 자막) |
 | `FloorChanged(n)` | 페이드 연출 |
-| `Ending(type)` | 엔딩 화면 |
+| `Ending(type)` | 엔딩 화면 (지금은 엔딩이 하나라 `type` 없이 `Ending`) |
+
+**이벤트가 아니라 상태로 하는 것: 단서 팝업.** 이벤트는 "한 번 알리고 끝"인 일에 맞다. 단서는 열려 있는 동안 계속 보이고 그동안 이동을 막아야 해서, `World`가 지금 열린 단서 ID(`openClueId`)를 들고 있고 화면은 getter로 읽어 그리기만 한다 (원칙 1). E로 열고 닫는 것도 `World`가 한다.
 
 ## 5. 좌표와 단위
 

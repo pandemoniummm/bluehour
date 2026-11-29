@@ -9,7 +9,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 // 층 하나의 맵. 맵 파일을 읽어 2차원 배열로 저장하고, 칸이 무엇인지(벽, 문, 엘리베이터) 알려준다.
-// '#'은 벽, 'D'는 닫힌 문, '>'는 엘리베이터, 'X'는 교수님, 'S'는 시작 위치, 나머지는 걸을 수 있는 칸.
+// '#'은 벽, 'D'는 닫힌 문, '>'는 엘리베이터, 'X'는 교수님, '1'~'3'은 단서, 'S'는 시작 위치,
+// 나머지는 걸을 수 있는 칸.
 public class Floor {
     // 맵 파일 글자 (아이템 '?' 등을 추가할 때 여기에)
     private static final char WALL = '#';
@@ -21,6 +22,10 @@ public class Floor {
     private static final char EMPTY = '.'; // 걸을 수 있는 빈 칸. 문을 열면 이 글자로 바꾼다
     // 교수님. 엘리베이터처럼 막힌 칸으로 두고 다른 색으로 그린다. 앞에서 E를 누르면 엔딩
     private static final char PROFESSOR = 'X';
+    // 단서(쪽지, 게시판, 단말기). 층마다 '1'~'3' 숫자로 두고, 숫자가 몇 번째 단서인지 뜻한다.
+    // 어떤 대본 ID인지는 World가 층별 표로 정한다. 엘리베이터처럼 막힌 칸이고 앞에서 E로 본다
+    private static final char FIRST_CLUE = '1';
+    private static final char LAST_CLUE = '3';
 
     // 맵 글자를 그대로 저장한다. cells[y][x]: y(줄 번호)가 먼저, x(그 줄의 글자 위치)가 다음
     private final char[][] cells;
@@ -110,14 +115,18 @@ public class Floor {
         return isInside(x, y) && cells[y][x] == type;
     }
 
-    // (x, y) 칸이 막혀 있는지. 벽, 닫힌 문, 엘리베이터, 교수님을 막고, 맵 밖도 벽으로 친다.
+    // (x, y) 칸이 막혀 있는지. 벽, 닫힌 문, 엘리베이터, 교수님, 단서를 막고, 맵 밖도 벽으로 친다.
     // 광선이나 이동이 맵 밖으로 나가도 벽에 막힌다.
     // Player.move와 렌더러가 이것만 보므로, 막히는 칸을 여기에 더하면 둘 다 고칠 필요가 없다.
     public boolean isWall(int x, int y) {
         if (!isInside(x, y)) {
             return true;
         } else {
-            return cells[y][x] == WALL || isDoor(x, y) || isElevator(x, y) || isProfessor(x, y);
+            return cells[y][x] == WALL
+                    || isDoor(x, y)
+                    || isElevator(x, y)
+                    || isProfessor(x, y)
+                    || isClue(x, y);
         }
     }
 
@@ -135,6 +144,18 @@ public class Floor {
     // (x, y) 칸이 교수님인지. 렌더러가 교수님 색을 고르고, World가 E로 엔딩을 낼 칸을 찾을 때 쓴다
     public boolean isProfessor(int x, int y) {
         return isCell(x, y, PROFESSOR);
+    }
+
+    // (x, y) 칸이 단서('1'~'3')인지. 렌더러가 단서 색을 고르고, World가 E로 볼 단서를 찾을 때 쓴다.
+    // char는 글자 번호(유니코드)라서 '1' <= c <= '3'처럼 크기 비교로 범위를 볼 수 있다
+    public boolean isClue(int x, int y) {
+        return isInside(x, y) && cells[y][x] >= FIRST_CLUE && cells[y][x] <= LAST_CLUE;
+    }
+
+    // (x, y) 단서 칸이 몇 번째 단서인지 (1~3). 부르기 전에 isClue로 확인한다.
+    // 글자끼리 빼면 번호 차이가 나온다: '1' - '1' = 0이라 1을 더해 '1' -> 1, '3' -> 3
+    public int getClueNumber(int x, int y) {
+        return cells[y][x] - FIRST_CLUE + 1;
     }
 
     // 문을 열면 그 칸을 빈 칸으로 바꾼다. 부르기 전에 isDoor로 확인한다.

@@ -16,6 +16,14 @@ public class World {
     // 층 맵 파일 경로. 배열 순서가 곧 진행 순서다 (엘리베이터를 탈 때마다 다음 칸으로).
     // 층을 추가하면 가는 순서대로 여기에 넣는다
     private static final String[] FLOOR_PATHS = {"/maps/8f.txt", "/maps/3f.txt", "/maps/b1.txt"};
+    // 층별 단서 ID 표. CLUE_IDS[층 번호][칸 숫자 - 1]로 꺼낸다 (칸 숫자는 1부터, 배열은 0부터).
+    // 줄 순서는 FLOOR_PATHS와 같다. 줄마다 길이가 달라도 된다(3층은 단서 두 개).
+    // 코드에는 ID만 쓰고 문장은 대본 리소스에 있다 (design.md 2번 원칙 4)
+    private static final String[][] CLUE_IDS = {
+        {"N_8F_NOTE", "N_8F_GUARD_LOG", "N_8F_TERMINAL"}, // 8층
+        {"N_3F_BOARD", "N_3F_MANUAL"}, // 3층 (단서 두 개)
+        {"N_B1_ORDER", "N_B1_INCIDENT", "N_B1_DRIVE"}, // 지하
+    };
 
     // 층 전부(0 = 8층, 1 = 3층, 2 = 지하). 처음에 다 읽어 두고, 배열 자체는 바뀌지 않아서 final
     private final Floor[] floors;
@@ -27,6 +35,9 @@ public class World {
     private final List<GameEvent> events = new ArrayList<>();
     // 지난 프레임에 E가 눌려 있었는지. "누른 순간 한 번"을 판정할 때 쓴다 (처음엔 false)
     private boolean wasInteract;
+    // 지금 보고 있는 단서 ID. 없으면 null(처음엔 자동으로 null).
+    // null이 아니면 update가 이동을 막는다. 화면은 이걸 읽어 단서 상자를 그린다
+    private String openClueId;
 
     // 층 맵 파일을 전부 읽어 두고, 첫 층(8층) 시작 칸 한가운데에 플레이어를 세운다.
     // 처음에 다 읽는 이유: 게임 중에는 파일을 안 읽어서 엘리베이터를 탈 때 끊기지 않는다.
@@ -48,6 +59,11 @@ public class World {
     // 렌더러가 플레이어 위치·방향을 읽을 때 쓴다
     public Player getPlayer() {
         return player;
+    }
+
+    // 지금 열린 단서 ID (없으면 null). GamePanel이 읽어서 단서 상자를 그린다
+    public String getOpenClueId() {
+        return openClueId;
     }
 
     // --- 이벤트 목록 (docs/dev/design.md 4번) ---
@@ -75,6 +91,19 @@ public class World {
     public void update(double dt, InputState input) {
         Floor floor = getFloor(); // 지금 있는 층
 
+        // E는 누르고 있는 동안 매 프레임 true라서, 지난 프레임과 비교해 "막 누른 순간"만 잡는다.
+        // 안 그러면 꾹 누를 때 팝업 같은 일이 매 프레임 반복된다.
+        // 순서 주의: 비교를 먼저 하고 wasInteract를 갱신한다 (거꾸로 하면 항상 false)
+        boolean interactPressed = input.isInteract() && !wasInteract;
+        wasInteract = input.isInteract();
+
+        if (openClueId != null) {
+            if (interactPressed) {
+                openClueId = null; // E로 닫기
+            }
+            return; // 이동/회전은 건너뛴다.
+        }
+
         // 눌림(true/false) -> 방향 숫자. 조건 ? 1 : 0 은 "눌렸으면 1, 아니면 0" (삼항 연산자)
         // 먼저 쓰는 쪽이 + 방향이다 (Player에서 앞, 오른쪽이 +). 둘 다 누르면 0으로 상쇄
         double forward = (input.isForward() ? 1 : 0) - (input.isBackward() ? 1 : 0);
@@ -87,19 +116,13 @@ public class World {
         // 여기서 곱하는 이유: 나중에 붙일 마우스 회전은 dt를 안 곱해서(움직인 거리 × 감도) 계산이 다르다
         player.rotate(turn * TURN_SPEED * dt);
 
-        // E는 누르고 있는 동안 매 프레임 true라서, 지난 프레임과 비교해 "막 누른 순간"만 잡는다.
-        // 안 그러면 꾹 누를 때 팝업 같은 일이 매 프레임 반복된다.
-        // 순서 주의: 비교를 먼저 하고 wasInteract를 갱신한다 (거꾸로 하면 항상 false)
-        boolean interactPressed = input.isInteract() && !wasInteract;
-        wasInteract = input.isInteract();
-
         if (interactPressed) {
             interact();
         }
     }
 
     // E를 누른 순간 한 번 부른다. E로 하는 일(문 열기, 엘리베이터 타기, 교수님 찾기(엔딩),
-    // 나중에 카드키 줍기·단서 보기)을 여기 모은다
+    // 단서 보기, 나중에 카드키 줍기)을 여기 모은다
     private void interact() {
         Floor floor = getFloor(); // 지금 있는 층
 
@@ -116,6 +139,8 @@ public class World {
             // 엔딩은 쪽지(이벤트)만 남긴다. 루프를 멈추고 화면을 바꾸는 건 GamePanel이 한다
             // (로직은 Swing을 모른다, docs/dev/design.md 4번)
             addEvent(new Ending());
+        } else if (floor.isClue(frontX, frontY)) {
+            openClue(floor.getClueNumber(frontX, frontY));
         }
     }
 
@@ -138,5 +163,18 @@ public class World {
     private void placePlayerAtStart() {
         Floor floor = getFloor();
         player = new Player(floor.getStartX() + CELL_CENTER, floor.getStartY() + CELL_CENTER);
+    }
+
+    // 지금 층 표에서 단서 번호(1~3)에 맞는 ID를 꺼내 연다.
+    // 열려 있는 동안 update가 이동을 막고, E를 다시 누르면 닫는다
+    private void openClue(int number) {
+        String[] ids = CLUE_IDS[floorIndex]; // 지금 층의 단서 목록
+
+        // 표에 없는 번호(3층의 '3' 등)면 무시한다. 이 확인이 없으면 배열 범위 밖 예외로 게임이 멈춘다.
+        // 번호가 0 이하일 일은 없다: getClueNumber는 isClue를 통과한 칸에서만 불려서 1~3만 나온다
+        if (number > ids.length) {
+            return;
+        }
+        openClueId = ids[number - 1];
     }
 }
