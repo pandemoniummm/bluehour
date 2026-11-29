@@ -8,12 +8,14 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
-// 층 하나의 맵. 맵 파일을 읽어 2차원 배열로 저장하고, 벽인지 알려준다.
-// '#'은 벽, 'S'는 시작 위치, 나머지는 걸을 수 있는 칸.
+// 층 하나의 맵. 맵 파일을 읽어 2차원 배열로 저장하고, 벽인지 문인지 알려준다.
+// '#'은 벽, 'D'는 닫힌 문, 'S'는 시작 위치, 나머지는 걸을 수 있는 칸.
 public class Floor {
-    // 맵 파일 글자 (문 'D', 아이템 '?' 등을 추가할 때 여기에)
+    // 맵 파일 글자 (아이템 '?' 등을 추가할 때 여기에)
     private static final char WALL = '#';
     private static final char START = 'S';
+    private static final char DOOR = 'D';
+    private static final char EMPTY = '.'; // 걸을 수 있는 빈 칸. 문을 열면 이 글자로 바꾼다
 
     // 맵 글자를 그대로 저장한다. cells[y][x]: y(줄 번호)가 먼저, x(그 줄의 글자 위치)가 다음
     private final char[][] cells;
@@ -88,16 +90,34 @@ public class Floor {
         return startY;
     }
 
-    // (x, y) 칸이 벽인지. 맵 밖은 벽으로 친다.
-    // 광선이나 이동이 맵 밖으로 나가도 벽에 막히게 해서, 범위 검사를 이 메서드 한 곳에서만 한다.
-    // 범위를 먼저 확인해야 cells[y][x]를 읽다가 배열 범위 밖 예외가 나지 않는다.
+    // (x, y)가 맵 안인지. cells[y][x]를 읽기 전에 꼭 이걸로 확인한다
+    // (범위를 먼저 확인해야 배열 범위 밖 예외가 나지 않는다). 범위 검사는 이 메서드 한 곳에서만 한다.
+    // 조건식 자체가 true/false라서 if 없이 바로 돌려준다
+    private boolean isInside(int x, int y) {
+        return x >= 0 && y >= 0 && x < width() && y < height();
+    }
+
+    // (x, y) 칸이 막혀 있는지. 벽과 닫힌 문을 막고, 맵 밖도 벽으로 친다.
+    // 광선이나 이동이 맵 밖으로 나가도 벽에 막힌다.
+    // Player.move와 렌더러가 이것만 보므로, 닫힌 문을 여기서 막으면 둘 다 고칠 필요가 없다.
     public boolean isWall(int x, int y) {
-        int height = height();
-        int width = width();
-        if (x < 0 || y < 0 || x >= width || y >= height) {
+        if (!isInside(x, y)) {
             return true;
         } else {
-            return cells[y][x] == WALL;
+            return (cells[y][x] == WALL) || (cells[y][x] == DOOR);
         }
+    }
+
+    // (x, y) 칸이 닫힌 문인지. 렌더러가 문 색을 고르고, World가 E로 열 문을 찾을 때 쓴다.
+    // 맵 밖은 문이 아니다. &&는 앞이 false면 뒤를 안 보므로 맵 밖이면 cells를 읽지 않는다
+    public boolean isDoor(int x, int y) {
+        return isInside(x, y) && cells[y][x] == DOOR;
+    }
+
+    // 문을 열면 그 칸을 빈 칸으로 바꾼다. 부르기 전에 isDoor로 확인한다.
+    // 접근 지정자를 안 붙여서(package-private) 같은 model 패키지의 World만 부를 수 있다.
+    // engine의 렌더러는 못 부르므로 "렌더러는 읽기만" 원칙을 컴파일러가 지켜 준다
+    void openDoor(int x, int y) {
+        cells[y][x] = EMPTY;
     }
 }
