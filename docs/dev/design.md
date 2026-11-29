@@ -29,10 +29,10 @@
 
 | 클래스 | 책임 | 담당 |
 | --- | --- | --- |
-| `World` | 지금 게임 상태 한 곳: `Building`, 현재 층, 플레이어, 로봇, 진행 플래그, 타이머. `update`로만 바뀐다 | 량현 |
+| `World` | 지금 게임 상태 한 곳: 층 목록(`Floor[]`)과 현재 층, 플레이어, 로봇, 진행 플래그, 타이머. `update`로만 바뀐다. 층 진행 순서는 배열 순서라 `Building`은 따로 두지 않았다 | 량현 |
 | `InputState` | 한 프레임의 입력 스냅샷: 이동 벡터, 회전량, 상호작용 눌림 | 지환 |
 | `Floor` | 한 층의 칸 종류, 충돌 판정, 열린 문, 남은 아이템 ([샘플](../../claude-samples/map/MapSample.java)) | 량현 |
-| `Building` | 층 목록과 진행 잠금 | 량현 |
+| `Script` | 대본 리소스(`script.txt`)를 읽어 두고 ID로 문장을 돌려준다 (원칙 4) | 지환 |
 | `Player` | 몸: 위치, 바라보는 방향, 이동과 회전, 벽 충돌. 어떤 캐릭터를 골라도 그대로 | 지환 |
 | `Character` (추상) | 능력: 능력치와 행동 `openDoor`, `attack`, `useAbility`, `getEpilogue`. 지환·량현·민지 하위 클래스. 먼저 1인으로 한 판을 만들고, 3인은 하위 클래스를 늘려 붙인다 | 량현 |
 | `Robot` (추상) | 위치, 소속(Hesper/PROTO), 행동. 안내·청소·경비 하위 클래스 | 량현 |
@@ -104,7 +104,7 @@ world.clearEvents();
 ```
 bluehour
 ├── engine/   지환: 게임 루프(GamePanel), 렌더러, 입력(InputState), 사운드, Persona
-├── model/    량현: World, Floor, Player, Building, Character, Robot, Trigger, 이벤트
+├── model/    량현: World, Floor, Player, Script, Character, Robot, Trigger, 이벤트
 └── ui/       민지: 화면들, 단서 팝업, 자막, Effect 구현
 ```
 
