@@ -34,6 +34,8 @@ public class RaycastRenderer {
     private static final Color WALL_DARK_COLOR = new Color(0x5C616B); // 가로선 벽 (어두움)
     private static final Color DOOR_COLOR = new Color(0x7A5C3E); // 세로선 문 (밝음)
     private static final Color DOOR_DARK_COLOR = new Color(0x523D29); // 가로선 문 (어두움)
+    private static final Color ELEVATOR_COLOR = new Color(0x9C8A4E); // 세로선 엘리베이터 (밝음)
+    private static final Color ELEVATOR_DARK_COLOR = new Color(0x685C34); // 가로선 엘리베이터 (어두움)
 
     // 화면을 그릴 도화지 한 장 (640×360). render()가 매 프레임 이 위에 덮어 그린다.
     // 프레임마다 new로 새로 만들지 않는 이유: 1초에 60장씩 생기고 버려져서
@@ -168,14 +170,9 @@ public class RaycastRenderer {
             int lineHeight = (int) (RENDER_HEIGHT / perpWallDist);
             int drawStart = RENDER_HEIGHT / 2 - lineHeight / 2;
 
-            // 광선이 멈춘 칸(mapX, mapY)이 닫힌 문이면 문 색, 아니면 벽 색으로 칠해 멀리서도 구분되게 한다.
-            // 문도 벽처럼 세로선과 가로선을 다른 밝기로 칠해 모서리가 보이게 한다 (입체감).
-            // 이 세로줄 x 하나만 가로 1픽셀로 칠한다
-            if (floor.isDoor(mapX, mapY)) {
-                g.setColor(hitVerticalLine ? DOOR_COLOR : DOOR_DARK_COLOR);
-            } else {
-                g.setColor(hitVerticalLine ? WALL_COLOR : WALL_DARK_COLOR);
-            }
+            // 광선이 멈춘 칸(mapX, mapY)의 종류에 맞는 색을 고른 뒤, 이 세로줄 x 하나만 가로 1픽셀로 칠한다.
+            // setColor는 붓에 물감만 묻히고, 실제로 칠하는 건 fillRect다 (둘은 항상 붙어 다닌다)
+            g.setColor(wallColor(floor, mapX, mapY, hitVerticalLine));
             g.fillRect(x, drawStart, 1, lineHeight);
         }
 
@@ -183,5 +180,20 @@ public class RaycastRenderer {
         // 안 하면 매 프레임 자원이 샌다 (paintComponent의 g는 Swing이 빌려준 거라 Swing이 반납)
         g.dispose();
         return frame;
+    }
+
+    // 광선이 멈춘 칸(x, y)의 종류와 맞은 면에 따라 칠할 색을 고른다.
+    // 닫힌 문은 갈색, 엘리베이터는 놋쇠색, 나머지는 회색 벽으로 칠해 멀리서도 구분되게 한다.
+    // 세로선 면은 밝게, 가로선 면은 어둡게 칠해 모서리가 보이게 한다 (입체감).
+    // 색을 돌려주기만 하고 칠하기는 render()가 한다. 칸 종류가 늘면 여기에 else if만 더한다.
+    // x, y는 맵 칸 좌표다 (render()의 화면 세로줄 x와는 다른 값)
+    private Color wallColor(Floor floor, int x, int y, boolean hitVerticalLine) {
+        if (floor.isDoor(x, y)) {
+            return hitVerticalLine ? DOOR_COLOR : DOOR_DARK_COLOR;
+        } else if (floor.isElevator(x, y)) {
+            return hitVerticalLine ? ELEVATOR_COLOR : ELEVATOR_DARK_COLOR;
+        } else {
+            return hitVerticalLine ? WALL_COLOR : WALL_DARK_COLOR;
+        }
     }
 }
