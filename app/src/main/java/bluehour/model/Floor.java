@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 // 층 하나의 맵. 맵 파일을 읽어 2차원 배열로 저장하고, 칸이 무엇인지(벽, 문, 엘리베이터) 알려준다.
-// '#'은 벽, 'D'는 닫힌 문, '>'는 엘리베이터, 'S'는 시작 위치, 나머지는 걸을 수 있는 칸.
+// '#'은 벽, 'D'는 닫힌 문, '>'는 엘리베이터, 'X'는 교수님, 'S'는 시작 위치, 나머지는 걸을 수 있는 칸.
 public class Floor {
     // 맵 파일 글자 (아이템 '?' 등을 추가할 때 여기에)
     private static final char WALL = '#';
@@ -19,6 +19,8 @@ public class Floor {
     // 그래서 문처럼 막힌 칸으로 두고 다른 색으로 그린다. 앞에서 E로 탄다
     private static final char ELEVATOR = '>';
     private static final char EMPTY = '.'; // 걸을 수 있는 빈 칸. 문을 열면 이 글자로 바꾼다
+    // 교수님. 엘리베이터처럼 막힌 칸으로 두고 다른 색으로 그린다. 앞에서 E를 누르면 엔딩
+    private static final char PROFESSOR = 'X';
 
     // 맵 글자를 그대로 저장한다. cells[y][x]: y(줄 번호)가 먼저, x(그 줄의 글자 위치)가 다음
     private final char[][] cells;
@@ -108,14 +110,14 @@ public class Floor {
         return isInside(x, y) && cells[y][x] == type;
     }
 
-    // (x, y) 칸이 막혀 있는지. 벽, 닫힌 문, 엘리베이터를 막고, 맵 밖도 벽으로 친다.
+    // (x, y) 칸이 막혀 있는지. 벽, 닫힌 문, 엘리베이터, 교수님을 막고, 맵 밖도 벽으로 친다.
     // 광선이나 이동이 맵 밖으로 나가도 벽에 막힌다.
     // Player.move와 렌더러가 이것만 보므로, 막히는 칸을 여기에 더하면 둘 다 고칠 필요가 없다.
     public boolean isWall(int x, int y) {
         if (!isInside(x, y)) {
             return true;
         } else {
-            return cells[y][x] == WALL || isDoor(x, y) || isElevator(x, y);
+            return cells[y][x] == WALL || isDoor(x, y) || isElevator(x, y) || isProfessor(x, y);
         }
     }
 
@@ -128,6 +130,11 @@ public class Floor {
     // (x, y) 칸이 엘리베이터인지. 렌더러가 엘리베이터 색을 고르고, World가 E로 탈 칸을 찾을 때 쓴다
     public boolean isElevator(int x, int y) {
         return isCell(x, y, ELEVATOR);
+    }
+
+    // (x, y) 칸이 교수님인지. 렌더러가 교수님 색을 고르고, World가 E로 엔딩을 낼 칸을 찾을 때 쓴다
+    public boolean isProfessor(int x, int y) {
+        return isCell(x, y, PROFESSOR);
     }
 
     // 문을 열면 그 칸을 빈 칸으로 바꾼다. 부르기 전에 isDoor로 확인한다.

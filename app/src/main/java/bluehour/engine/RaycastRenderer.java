@@ -36,6 +36,9 @@ public class RaycastRenderer {
     private static final Color DOOR_DARK_COLOR = new Color(0x523D29); // 가로선 문 (어두움)
     private static final Color ELEVATOR_COLOR = new Color(0x9C8A4E); // 세로선 엘리베이터 (밝음)
     private static final Color ELEVATOR_DARK_COLOR = new Color(0x685C34); // 가로선 엘리베이터 (어두움)
+    // 교수님은 바랜 흰색: 사람 느낌을 내고, 파랑(배경 톤)·빨강(위험 표시)과 겹치지 않게
+    private static final Color PROFESSOR_COLOR = new Color(0xD8D2C4); // 세로선 교수님 (밝음)
+    private static final Color PROFESSOR_DARK_COLOR = new Color(0x908C82); // 가로선 교수님 (어두움)
 
     // 화면을 그릴 도화지 한 장 (640×360). render()가 매 프레임 이 위에 덮어 그린다.
     // 프레임마다 new로 새로 만들지 않는 이유: 1초에 60장씩 생기고 버려져서
@@ -192,6 +195,8 @@ public class RaycastRenderer {
             return hitVerticalLine ? DOOR_COLOR : DOOR_DARK_COLOR;
         } else if (floor.isElevator(x, y)) {
             return hitVerticalLine ? ELEVATOR_COLOR : ELEVATOR_DARK_COLOR;
+        } else if (floor.isProfessor(x, y)) {
+            return hitVerticalLine ? PROFESSOR_COLOR : PROFESSOR_DARK_COLOR;
         } else {
             return hitVerticalLine ? WALL_COLOR : WALL_DARK_COLOR;
         }
