@@ -3,6 +3,10 @@
 # 형식: ID=문장 / PROTO 버전은 ID_PROTO / 주석은 #
 # 인코딩: UTF-8
 
+# 사용 방법 예시
+# Script script = Script.load("/script/script.txt");
+# popup.showClue(script.get("N_8F_NOTE"));
+
 
 # ===== 건물 방송 (ARGOS / Hesper) =====
 
