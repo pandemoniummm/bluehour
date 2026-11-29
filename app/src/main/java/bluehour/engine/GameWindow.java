@@ -1,12 +1,12 @@
 package bluehour.engine;
 
 import bluehour.model.World;
+import bluehour.ui.Exit;
 import bluehour.ui.Menu;
 import bluehour.ui.Settings;
 import java.awt.CardLayout;
 import java.awt.Dimension;
 import javax.swing.JFrame;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 
 // 메인 게임 창. GameWindow는 JFrame 창 정의와 화면 전환만, 안의 내용물은 각 화면 패널이 그린다.
@@ -21,6 +21,7 @@ public class GameWindow extends JFrame {
     private static final String MENU_CARD = "menu";
     private static final String GAME_CARD = "game";
     private static final String SETTINGS_CARD = "settings";
+    private static final String EXIT_CARD = "exit";
 
     // CardLayout: 화면 여러 장을 겹쳐 두고 이름으로 한 장만 보여 주는 배치관리자 (교재 8.4, 335쪽)
     // show()로 카드를 바꿀 때 다시 써야 해서 필드로 저장한다
@@ -37,16 +38,19 @@ public class GameWindow extends JFrame {
         // 창 크기 조절 금지. pack()보다 먼저 불러야 한다 (윈도우는 이 설정에 따라 테두리 두께가 달라짐)
         setResizable(false);
 
-        // menu, settings는 버튼 연결에만 쓰고 생성자 밖에서는 안 쓰니 지역 변수로 둔다
+        // menu, settings, exit는 버튼 연결에만 쓰고 생성자 밖에서는 안 쓰니 지역 변수로 둔다
         // (감도·볼륨 값을 게임에 넘길 때 settings를 필드로 올린다)
         Menu menu = new Menu(WINDOW_WIDTH, WINDOW_HEIGHT);
         Settings settings = new Settings(WINDOW_WIDTH, WINDOW_HEIGHT);
+        // 종료 확인 화면(민지). 세 번째 인자는 띄울 문구. 일시정지의 EXIT는 TO_MAIN_MENU_MESSAGE로 따로 만든다
+        Exit exit = new Exit(WINDOW_WIDTH, WINDOW_HEIGHT, Exit.QUIT_GAME_MESSAGE);
         panel = new GamePanel(world);
         cards = new CardLayout();
         root = new JPanel(cards);
         root.add(menu, MENU_CARD); // 처음 넣은 카드가 처음에 보인다. 그래서 메뉴를 먼저
         root.add(panel, GAME_CARD);
         root.add(settings, SETTINGS_CARD);
+        root.add(exit, EXIT_CARD);
         // 창 안쪽을 정확히 1280×720으로 만든다. setSize(1280, 720)은 제목 표시줄과 테두리까지
         // 포함한 크기라 안쪽이 약 1264×681로 작아져서, 화면이 찌그러지고 메뉴 버튼이 치우쳤다.
         // Dimension은 가로·세로 두 숫자를 묶은 크기 값이다
@@ -60,8 +64,15 @@ public class GameWindow extends JFrame {
         // 버튼 연결. ActionListener는 메서드가 하나라 람다로 짧게 쓴다
         menu.getStartButton().addActionListener(e -> startGame());
         menu.getSettingsButton().addActionListener(e -> cards.show(root, SETTINGS_CARD));
-        menu.getExitButton().addActionListener(e -> confirmExit());
-        // TODO: 일시정지에서 열면 일시정지로 돌아가게 (ESC 일시정지 연결할 때)
+        menu.getExitButton().addActionListener(e -> cards.show(root, EXIT_CARD));
+
+        // 종료 확인 화면의 Yes: 바로 끈다. 실수로 눌러도 한 번 더 묻는 단계가 이 화면이다
+        exit.getYesButton().addActionListener(e -> System.exit(0)); // 0 = 정상 종료
+
+        // 메뉴로 돌아가는 버튼들
+        // TODO: 일시정지에서 열었을 때는 메뉴가 아니라 일시정지로 돌아가게 (ESC 일시정지 연결할 때)
+        //  Exit의 No, 설정의 BACK 둘 다 해당
+        exit.getNoButton().addActionListener(e -> cards.show(root, MENU_CARD));
         settings.getBackButton().addActionListener(e -> cards.show(root, MENU_CARD));
     }
 
@@ -71,17 +82,5 @@ public class GameWindow extends JFrame {
     private void startGame() {
         cards.show(root, GAME_CARD);
         panel.start();
-    }
-
-    // EXIT 버튼이 부른다. 실수로 눌러도 바로 꺼지지 않게 한 번 묻고, "예"일 때만 끈다.
-    // this를 넘겨 게임 창 가운데에 띄운다 (null이면 모니터 한가운데).
-    // showConfirmDialog는 static이라 객체를 만들지 않고 부르고, 누른 버튼을 int로 돌려준다
-    private void confirmExit() {
-        int answer =
-                JOptionPane.showConfirmDialog(
-                        this, "정말로 게임을 종료하시겠습니까?", "게임 종료 확인", JOptionPane.YES_NO_OPTION);
-        if (answer == JOptionPane.YES_OPTION) {
-            System.exit(0); // 0 = 정상 종료
-        }
     }
 }
