@@ -14,16 +14,15 @@ import java.util.Random;
 
 // 단서 팝업 그리기 담당. 어두운 막 위에 단서 종류에 맞는 모양(찢어진 종이, 칠판, 인쇄된 종이, 단말기 화면)을 놓고 글을 그린다.
 // 문장은 이 클래스 안에 쓰지 않는다. 부르는 쪽(GamePanel)이 paint()에 단서 ID와 문장, 안내 문구를 넘긴다.
-// 모양(Style)과 글꼴은 따로 정한다:
+// 모양(STYLE_ 상수)과 글꼴은 따로 정한다:
 public class Clue {
 
-    // 단서가 놓이는 모양 네 가지
-    private enum Style {
-        TORN, // 찢어진 종이
-        CHALKBOARD, // 칠판
-        PRINTED, // 인쇄된 종이
-        TERMINAL // 단말기 화면
-    }
+    // 단서가 놓이는 모양 네 가지. 숫자 자체에는 뜻이 없고, 서로 다르기만 하면 된다
+    // (enum은 교재 밖이라 정수 상수로 쓴다. docs/dev/study.md "교재 밖, 쓰지 않는다")
+    private static final int STYLE_TORN = 0; // 찢어진 종이
+    private static final int STYLE_CHALKBOARD = 1; // 칠판
+    private static final int STYLE_PRINTED = 2; // 인쇄된 종이
+    private static final int STYLE_TERMINAL = 3; // 단말기 화면
 
     private static final Color DIM = new Color(0, 0, 0, 170); // 뒤 화면을 가리는 막
     private static final Color PAPER_LIGHT = new Color(240, 231, 205); // 찢어진 종이 밝은 쪽
@@ -156,22 +155,22 @@ public class Clue {
         return fallback;
     }
 
-    private static Style styleOf(String id) {
+    private static int styleOf(String id) {
         if (contains(TORN_IDS, id)) {
-            return Style.TORN;
+            return STYLE_TORN;
         }
         if (contains(BOARD_IDS, id)) {
-            return Style.CHALKBOARD;
+            return STYLE_CHALKBOARD;
         }
         if (contains(TERMINAL_IDS, id)) {
-            return Style.TERMINAL;
+            return STYLE_TERMINAL;
         }
-        return Style.PRINTED;
+        return STYLE_PRINTED;
     }
 
     // 모양과 상관없이 글꼴은 따로 정한다 (모양 목록과 손글씨 목록을 따로 두는 이유)
-    private static Font fontOf(String id, Style style) {
-        if (style == Style.TERMINAL) {
+    private static Font fontOf(String id, int style) {
+        if (style == STYLE_TERMINAL) {
             return TERMINAL_FONT;
         }
         return contains(HANDWRITTEN_IDS, id) ? HANDWRITTEN_FONT : PRINTED_FONT;
@@ -189,9 +188,9 @@ public class Clue {
     // 단서를 그린다. 게임 화면 위에 맨 마지막으로 불러야 맨 위에 보인다.
     // id로 모양과 글꼴이 정해진다. text는 대본의 문장, hint는 닫기 안내 문구
     public void paint(Graphics2D g, int width, int height, String id, String text, String hint) {
-        Style style = styleOf(id);
+        int style = styleOf(id);
         Font font = fontOf(id, style);
-        boolean steady = font == PRINTED_FONT || style == Style.TERMINAL; // 글자가 흔들리지 않는 글꼴
+        boolean steady = font == PRINTED_FONT || style == STYLE_TERMINAL; // 글자가 흔들리지 않는 글꼴
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setRenderingHint(
                 RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
@@ -210,12 +209,12 @@ public class Clue {
 
         // 3. 모양 그리기. 종이는 글씨와 같이 살짝 비스듬히 놓고, 칠판과 단말기는 반듯하다
         java.awt.geom.AffineTransform saved = g.getTransform();
-        if (style == Style.TORN) {
+        if (style == STYLE_TORN) {
             g.rotate(TORN_TILT, width / 2.0, height / 2.0);
             drawTornPaper(g, boxX, boxY, BOX_WIDTH, boxHeight);
-        } else if (style == Style.CHALKBOARD) {
+        } else if (style == STYLE_CHALKBOARD) {
             drawBoard(g, boxX, boxY, BOX_WIDTH, boxHeight);
-        } else if (style == Style.TERMINAL) {
+        } else if (style == STYLE_TERMINAL) {
             drawTerminal(g, boxX, boxY, BOX_WIDTH, boxHeight);
         } else {
             g.rotate(PRINT_TILT, width / 2.0, height / 2.0);
@@ -224,9 +223,9 @@ public class Clue {
 
         // 4. 본문. 손글씨는 글자마다 높이를 조금씩 다르게, 인쇄체와 단말기는 반듯하게
         Color textColor = INK;
-        if (style == Style.CHALKBOARD) {
+        if (style == STYLE_CHALKBOARD) {
             textColor = CHALK;
-        } else if (style == Style.TERMINAL) {
+        } else if (style == STYLE_TERMINAL) {
             textColor = TERMINAL_TEXT;
         } else if (font == PRINTED_FONT) {
             textColor = PRINT_INK;
@@ -238,7 +237,7 @@ public class Clue {
             for (char c : lines.get(i).toCharArray()) {
                 // nextInt(5)는 0~4, 거기서 2를 빼면 -2~+2
                 int shake = steady ? 0 : rnd.nextInt(SHAKE_RANGE * 2 + 1) - SHAKE_RANGE;
-                if (style == Style.TERMINAL) { // 빛번짐: 흐린 글자를 한 칸 옆에 먼저 그린다
+                if (style == STYLE_TERMINAL) { // 빛번짐: 흐린 글자를 한 칸 옆에 먼저 그린다
                     g.setColor(TERMINAL_GLOW);
                     g.drawString(String.valueOf(c), x + GLOW_OFFSET, baseline);
                 }
@@ -247,7 +246,7 @@ public class Clue {
                 x += fm.charWidth(c);
             }
         }
-        if (style == Style.TERMINAL) { // 마지막 줄 끝에 커서 칸
+        if (style == STYLE_TERMINAL) { // 마지막 줄 끝에 커서 칸
             String last = lines.get(lines.size() - 1);
             int cursorX = boxX + PADDING + fm.stringWidth(last) + CURSOR_GAP;
             int cursorY = boxY + PADDING + (lines.size() - 1) * LINE_HEIGHT + CURSOR_TOP_OFFSET;
