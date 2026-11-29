@@ -1,10 +1,11 @@
 package bluehour.model;
 
 import bluehour.engine.InputState;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
-// 게임 상태를 한 곳에 모음. 지금은 맵, 플레이어, 이벤트 목록.
+// 게임 상태를 한 곳에 모음. 지금은 층 목록과 지금 층, 플레이어, 이벤트 목록.
 // 렌더러와 화면은 getter로 읽기만 하고, 상태는 World(로직)만 바꾼다 (docs/dev/design.md 2번).
 // 팀원 코드가 붙는 자리: 퍼즐·로봇 같은 로직은 여기서 상태를 바꾸고, 화면에 알릴 일은 addEvent로 남긴다.
 public class World {
@@ -12,27 +13,39 @@ public class World {
 
     private static final double TURN_SPEED = 2.0; // 키보드 회전 속도, 초당 라디안(약 115도)
 
-    // 셋 다 final: 다른 객체로 바뀌지는 않고 안의 상태(플레이어 위치, 목록 내용)만 바뀐다
-    private final Floor floor;
-    private final Player player;
+    // 층 맵 파일 경로. 배열 순서가 곧 진행 순서다 (엘리베이터를 탈 때마다 다음 칸으로).
+    // 층을 추가하면 가는 순서대로 여기에 넣는다
+    private static final String[] FLOOR_PATHS = {"/maps/8f.txt", "/maps/3f.txt", "/maps/b1.txt"};
+
+    // 층 전부(0 = 8층, 1 = 3층, 2 = 지하). 처음에 다 읽어 두고, 배열 자체는 바뀌지 않아서 final
+    private final Floor[] floors;
+    // 지금 있는 층이 floors의 몇 번째인지 (처음 0 = 8층). 엘리베이터를 타면 1씩 늘어난다
+    private int floorIndex;
+    // final이 아닌 이유: 층을 옮길 때 새 층의 시작 칸에 플레이어를 새로 세운다
+    private Player player;
     // 변수 타입은 List(약속), 실제 객체는 ArrayList(구현). 받는 쪽은 어떤 목록인지 몰라도 된다
     private final List<GameEvent> events = new ArrayList<>();
     // 지난 프레임에 E가 눌려 있었는지. "누른 순간 한 번"을 판정할 때 쓴다 (처음엔 false)
     private boolean wasInteract;
 
-    // 맵을 받아 시작 칸 한가운데에 플레이어를 세운다
-    public World(Floor floor) {
-        // 매개변수와 필드 이름이 같아서 this.로 필드를 가리킨다
-        this.floor = floor;
-        // 칸 번호(정수 15)에 0.5를 더해 칸 한가운데 좌표(15.5)로 바꾼다
-        player = new Player(floor.getStartX() + CELL_CENTER, floor.getStartY() + CELL_CENTER);
+    // 층 맵 파일을 전부 읽어 두고, 첫 층(8층) 시작 칸 한가운데에 플레이어를 세운다.
+    // 처음에 다 읽는 이유: 게임 중에는 파일을 안 읽어서 엘리베이터를 탈 때 끊기지 않는다.
+    // throws IOException: 맵 파일이 없으면 여기서 잡지 않고 main까지 올려 시작할 때 바로 멈춘다
+    public World() throws IOException {
+        floors = new Floor[FLOOR_PATHS.length];
+        for (int i = 0; i < FLOOR_PATHS.length; i++) {
+            floors[i] = Floor.load(FLOOR_PATHS[i]);
+        }
+        // floorIndex가 아직 0이라 첫 층(8층) 시작 칸에 선다
+        placePlayerAtStart();
     }
 
-    // 렌더러가 맵과 플레이어를 읽을 때 쓴다
+    // 지금 있는 층 하나. 렌더러는 이 층만 그리면 되므로 floors 배열째가 아니라 하나만 꺼내 준다
     public Floor getFloor() {
-        return floor;
+        return floors[floorIndex];
     }
 
+    // 렌더러가 플레이어 위치·방향을 읽을 때 쓴다
     public Player getPlayer() {
         return player;
     }
@@ -60,6 +73,8 @@ public class World {
     // 눌린 키를 방향 숫자(-1, 0, 1)로 바꿔 플레이어를 움직이고 돌린다.
     // E를 막 누른 프레임이면 interact()로 바로 앞 칸과 상호작용한다.
     public void update(double dt, InputState input) {
+        Floor floor = getFloor(); // 지금 있는 층
+
         // 눌림(true/false) -> 방향 숫자. 조건 ? 1 : 0 은 "눌렸으면 1, 아니면 0" (삼항 연산자)
         // 먼저 쓰는 쪽이 + 방향이다 (Player에서 앞, 오른쪽이 +). 둘 다 누르면 0으로 상쇄
         double forward = (input.isForward() ? 1 : 0) - (input.isBackward() ? 1 : 0);
@@ -83,8 +98,10 @@ public class World {
         }
     }
 
-    // E를 누른 순간 한 번 부른다. E로 하는 일(지금은 문 열기, 나중에 카드키 줍기·단서 보기)을 여기 모은다
+    // E를 누른 순간 한 번 부른다. E로 하는 일(문 열기, 엘리베이터 타기, 나중에 카드키 줍기·단서 보기)을 여기 모은다
     private void interact() {
+        Floor floor = getFloor(); // 지금 있는 층
+
         // dir은 길이가 1인 바라보는 방향이라 내 위치에 더하면 한 칸 앞이 된다.
         // (int)로 소수점을 버려 칸 번호로 바꾼다 (15.7 -> 15번 칸)
         int frontX = (int) (player.getPosX() + player.getDirX());
@@ -92,6 +109,29 @@ public class World {
         // openDoor는 package-private라 같은 model 패키지인 World에서만 부를 수 있다
         if (floor.isDoor(frontX, frontY)) {
             floor.openDoor(frontX, frontY);
+        } else if (floor.isElevator(frontX, frontY)) {
+            goToNextFloor();
         }
+    }
+
+    // 엘리베이터를 타면 다음 층으로 바꾼다. 마지막 층(지하)이면 아무것도 안 한다
+    private void goToNextFloor() {
+        // 지금 있는 층이 마지막이면 끝낸다.
+        // 이 확인이 없으면 floorIndex가 floors 길이를 넘어 getFloor()에서 배열 범위 밖 예외가 난다
+        if (floorIndex + 1 >= floors.length) {
+            return;
+        }
+        // 층 번호를 먼저 올려야 아래 placePlayerAtStart()의 getFloor()가 새 층을 준다
+        floorIndex++;
+        // 플레이어를 새 층의 시작 칸으로
+        placePlayerAtStart();
+    }
+
+    // 지금 층 시작 칸 한가운데에 플레이어를 새로 세운다. 생성자와 층 이동(goToNextFloor)에서 같이 쓴다.
+    // 새 Player라서 방향은 처음처럼 위쪽(북)을 본다.
+    // 칸 번호(정수 15)에 0.5를 더해 칸 한가운데 좌표(15.5)로 바꾼다
+    private void placePlayerAtStart() {
+        Floor floor = getFloor();
+        player = new Player(floor.getStartX() + CELL_CENTER, floor.getStartY() + CELL_CENTER);
     }
 }
