@@ -27,8 +27,8 @@ public class InputState {
             case KeyEvent.VK_D -> strafeRight = pressed;
             case KeyEvent.VK_LEFT -> turnLeft = pressed;
             case KeyEvent.VK_RIGHT -> turnRight = pressed;
-            // TODO: E는 "누르고 있는 동안"이 아니라 "누른 순간 한 번"이어야 한다
-            //  (꾹 누르면 퍼즐 창이 계속 열리면 안 됨). 퍼즐 붙일 때 처리
+            // E도 다른 키처럼 누르고 있는 동안 true로 기록만 한다.
+            // "누른 순간 한 번" 판정은 World가 지난 프레임과 비교해서 한다 (World.wasInteract)
             case KeyEvent.VK_E -> interact = pressed;
             default -> {
                 // 게임에 안 쓰는 키는 무시한다.
