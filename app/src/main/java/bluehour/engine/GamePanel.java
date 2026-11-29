@@ -14,6 +14,9 @@ import javax.swing.Timer;
 // 게임 화면 패널. 키 입력을 받고, 게임 루프(Timer)를 돌리고, 화면을 그린다.
 // 한 프레임: 키 → InputState 기록 / Timer → tick() → world.update → repaint() → paintComponent
 public class GamePanel extends JPanel {
+    // 화면 왼쪽 위에 플레이어 위치·방향 글자를 띄울지. 개발할 땐 true, 시연·녹화할 땐 false
+    private static final boolean SHOW_DEBUG = false;
+
     private static final int FRAME_MS = 16; // 타이머 간격: 목표 약 60fps
     private static final double MAX_DT = 0.05; // 한 프레임 최대 0.05초(벽 뚫기 방지)
     // System.nanoTime()의 나노초를 초로 바꾸는 값. .0이 있어야 정수 나눗셈(소수점 버림)이 안 된다
@@ -89,17 +92,19 @@ public class GamePanel extends JPanel {
         BufferedImage frame = renderer.render(world);
         g.drawImage(frame, 0, 0, getWidth(), getHeight(), null);
 
-        // 디버그용: 플레이어 위치와 방향을 글자로 띄워 이동을 확인한다
+        // 디버그용: 플레이어 위치와 방향을 글자로 띄워 이동을 확인한다. SHOW_DEBUG가 true일 때만
         // TODO: 나중에 설정의 '디버그 표시'로 켜고 끄게 한다
-        // 렌더러 그림 다음에 그려야 그 위에 보인다. y는 글자 바닥선 위치
-        g.setColor(Color.WHITE);
-        g.drawString(
-                "pos = " + world.getPlayer().getPosX() + ", " + world.getPlayer().getPosY(),
-                20,
-                30);
-        g.drawString(
-                "dir = " + world.getPlayer().getDirX() + ", " + world.getPlayer().getDirY(),
-                20,
-                50);
+        if (SHOW_DEBUG) {
+            // 렌더러 그림 다음에 그려야 그 위에 보인다. y는 글자 바닥선 위치
+            g.setColor(Color.WHITE);
+            g.drawString(
+                    "pos = " + world.getPlayer().getPosX() + ", " + world.getPlayer().getPosY(),
+                    20,
+                    30);
+            g.drawString(
+                    "dir = " + world.getPlayer().getDirX() + ", " + world.getPlayer().getDirY(),
+                    20,
+                    50);
+        }
     }
 }
