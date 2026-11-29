@@ -14,11 +14,10 @@ import java.util.Random;
 
 // 단서 팝업 그리기 담당. 어두운 막 위에 단서 종류에 맞는 모양(찢어진 종이, 칠판, 인쇄된 종이, 단말기 화면)을 놓고 글을 그린다.
 // 문장은 이 클래스 안에 쓰지 않는다. 부르는 쪽(GamePanel)이 paint()에 단서 ID와 문장, 안내 문구를 넘긴다.
-// 모양(STYLE_ 상수)과 글꼴은 따로 정한다:
+// 모양(STYLE_ 상수)과 글꼴은 따로 정한다
 public class Clue {
 
     // 단서가 놓이는 모양 네 가지. 숫자 자체에는 뜻이 없고, 서로 다르기만 하면 된다
-    // (enum은 교재 밖이라 정수 상수로 쓴다. docs/dev/study.md "교재 밖, 쓰지 않는다")
     private static final int STYLE_TORN = 0; // 찢어진 종이
     private static final int STYLE_CHALKBOARD = 1; // 칠판
     private static final int STYLE_PRINTED = 2; // 인쇄된 종이
