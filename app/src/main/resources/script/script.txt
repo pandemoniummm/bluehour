@@ -4,7 +4,7 @@
 # 인코딩: UTF-8
 
 # ID 규칙 (앞 글자는 script.md와 같다: B_ 방송, R_ 무전, C_ 캐릭터, N_ 단서, T_ 로봇, E_ 엔딩)
-# 아래 뒤붙임은 script.md에 없고 이 파일에서 추가했다. 원래 ID 뒤에 붙인다.
+# 아래 뒤붙임은 원래 ID 뒤에 붙인다 (script.md의 "리소스 파일 뒤붙임"과 같다).
 #   _PROTO  : 깨짐 연출 때 잠깐 바꿔 보여줄 PROTO 버전 문장 (예: B_3F_ARRIVE_PROTO)
 #   _HEADER : 단서 문서 위쪽 머리글(회사명). 이 세 문서에만 오른쪽 아래 창명 로고를 넣는다
 #   _SMALL  : 단서 문서 맨 아래 작은 글씨 (예: N_PROLOGUE_REQUEST_SMALL)
