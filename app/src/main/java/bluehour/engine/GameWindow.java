@@ -1,6 +1,7 @@
 package bluehour.engine;
 
 import bluehour.model.World;
+import bluehour.ui.EndingScreen;
 import bluehour.ui.Exit;
 import bluehour.ui.Menu;
 import bluehour.ui.Settings;
@@ -22,6 +23,7 @@ public class GameWindow extends JFrame {
     private static final String GAME_CARD = "game";
     private static final String SETTINGS_CARD = "settings";
     private static final String EXIT_CARD = "exit";
+    private static final String ENDING_CARD = "ending";
 
     // CardLayout: 화면 여러 장을 겹쳐 두고 이름으로 한 장만 보여 주는 배치관리자 (교재 8.4, 335쪽)
     // show()로 카드를 바꿀 때 다시 써야 해서 필드로 저장한다
@@ -35,22 +37,36 @@ public class GameWindow extends JFrame {
     public GameWindow(World world) {
         super("BLUE HOUR");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
+
         // 창 크기 조절 금지. pack()보다 먼저 불러야 한다 (윈도우는 이 설정에 따라 테두리 두께가 달라짐)
         setResizable(false);
 
-        // menu, settings, exit는 버튼 연결에만 쓰고 생성자 밖에서는 안 쓰니 지역 변수로 둔다
+        // 아래 화면들은 카드로 넣고 버튼을 연결하는 데만 쓰고 생성자 밖에서는 안 쓰니 지역 변수로 둔다
         // (감도·볼륨 값을 게임에 넘길 때 settings를 필드로 올린다)
         Menu menu = new Menu(WINDOW_WIDTH, WINDOW_HEIGHT);
         Settings settings = new Settings(WINDOW_WIDTH, WINDOW_HEIGHT);
         // 종료 확인 화면(민지). 세 번째 인자는 띄울 문구. 일시정지의 EXIT는 TO_MAIN_MENU_MESSAGE로 따로 만든다
         Exit exit = new Exit(WINDOW_WIDTH, WINDOW_HEIGHT, Exit.QUIT_GAME_MESSAGE);
-        panel = new GamePanel(world);
+        EndingScreen ending = new EndingScreen(); // TODO: 임시 엔딩 화면. 민지 화면으로 바꿀 예정
+
+        // 람다 안에서 cards, root를 사용하므로 둘을 먼저 만든 다음 panel을 만든다
+        // panel을 먼저 만들면 컴파일 에러 발생.
+        // 컴파일러는 람다를 만드는 줄에서 final 필드 값 유무를 확인한다.
         cards = new CardLayout();
         root = new JPanel(cards);
-        root.add(menu, MENU_CARD); // 처음 넣은 카드가 처음에 보인다. 그래서 메뉴를 먼저
+
+        // 엔딩 때 할 일을 넘긴다.
+        // GamePanel 생성자의 두번째 인자가 Runnable이므로 람다가 Runnable이 되고
+        // cards.show()는 엔딩 이벤트가 왔을 때 onEnding.run()에서 실행된다
+        panel = new GamePanel(world, () -> cards.show(root, ENDING_CARD));
+
+        // 처음 넣은 카드가 처음에 보인다. 그래서 메뉴를 먼저
+        root.add(menu, MENU_CARD);
         root.add(panel, GAME_CARD);
         root.add(settings, SETTINGS_CARD);
         root.add(exit, EXIT_CARD);
+        root.add(ending, ENDING_CARD);
+
         // 창 안쪽을 정확히 1280×720으로 만든다. setSize(1280, 720)은 제목 표시줄과 테두리까지
         // 포함한 크기라 안쪽이 약 1264×681로 작아져서, 화면이 찌그러지고 메뉴 버튼이 치우쳤다.
         // Dimension은 가로·세로 두 숫자를 묶은 크기 값이다

@@ -98,7 +98,8 @@ public class World {
         }
     }
 
-    // E를 누른 순간 한 번 부른다. E로 하는 일(문 열기, 엘리베이터 타기, 나중에 카드키 줍기·단서 보기)을 여기 모은다
+    // E를 누른 순간 한 번 부른다. E로 하는 일(문 열기, 엘리베이터 타기, 교수님 찾기(엔딩),
+    // 나중에 카드키 줍기·단서 보기)을 여기 모은다
     private void interact() {
         Floor floor = getFloor(); // 지금 있는 층
 
@@ -111,6 +112,10 @@ public class World {
             floor.openDoor(frontX, frontY);
         } else if (floor.isElevator(frontX, frontY)) {
             goToNextFloor();
+        } else if (floor.isProfessor(frontX, frontY)) {
+            // 엔딩은 쪽지(이벤트)만 남긴다. 루프를 멈추고 화면을 바꾸는 건 GamePanel이 한다
+            // (로직은 Swing을 모른다, docs/dev/design.md 4번)
+            addEvent(new Ending());
         }
     }
 

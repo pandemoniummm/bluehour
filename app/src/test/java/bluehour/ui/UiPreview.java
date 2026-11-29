@@ -5,14 +5,19 @@ import javax.swing.JFrame;
 import javax.swing.JPanel;
 
 // 개발용 미리보기: 화면(JPanel) 하나만 창에 띄워 본다. 게임 실행은 App.
-// 보고 싶은 화면으로 아래 한 줄만 바꿔서 Ctrl+F5
+// 보고 싶은 화면의 줄만 주석을 풀고(나머지는 주석으로) Ctrl+F5
 public class UiPreview {
     private static final int WIDTH = 1280;
     private static final int HEIGHT = 720;
 
     public static void main(String[] args) {
-        // Pause, Settings로 바꿔 가며 보기
-        JPanel screen = new Menu(WIDTH, HEIGHT);
+        // 화면 목록. 새 화면을 만들면 여기에 한 줄 추가한다
+        // JPanel screen = new Menu(WIDTH, HEIGHT);
+        // JPanel screen = new Settings(WIDTH, HEIGHT);
+        // JPanel screen = new Pause(WIDTH, HEIGHT);
+        // JPanel screen = new Exit(WIDTH, HEIGHT, Exit.QUIT_GAME_MESSAGE);
+        // JPanel screen = new Exit(WIDTH, HEIGHT, Exit.TO_MAIN_MENU_MESSAGE);
+        JPanel screen = new EndingScreen(); // 임시 엔딩 화면 (민지 화면으로 바꿀 자리)
 
         JFrame frame = new JFrame("UI 미리보기");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
