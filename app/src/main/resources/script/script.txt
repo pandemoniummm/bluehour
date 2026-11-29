@@ -10,9 +10,9 @@
 #   _SMALL  : 단서 문서 맨 아래 작은 글씨 (예: N_PROLOGUE_REQUEST_SMALL)
 #   E_CHOICE_COMPANY, E_CHOICE_EXPOSE : 마지막 선택 창(E_CHOICE)의 버튼 글자
 
-# 사용 방법 예시(예정)
+# 사용 방법 (bluehour.model.Script)
 # Script script = Script.load("/script/script.txt");
-# popup.showClue(script.get("N_8F_NOTE"));
+# String text = script.get("N_8F_NOTE"); // 없는 ID면 "없는 ID: [...]"가 나온다
 
 
 # ===== 건물 방송 (ARGOS / Hesper) =====
