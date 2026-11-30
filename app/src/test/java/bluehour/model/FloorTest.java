@@ -11,12 +11,14 @@ import org.junit.jupiter.api.Test;
 // ./gradlew test (또는 check)로 돌리고, CI도 PR마다 돌린다.
 class FloorTest {
     // 게임이 읽는 맵 전부. World의 FLOOR_PATHS와 같은 목록이다
-    private static final String[] ALL_MAPS = {"/maps/8f.txt", "/maps/3f.txt", "/maps/b1.txt"};
+    private static final String[] ALL_MAPS = {
+        "/maps/1f.txt", "/maps/8f.txt", "/maps/3f.txt", "/maps/b1.txt"
+    };
     // 엘리베이터가 있어야 하는 층 (마지막 층인 지하는 엘리베이터 대신 교수님이 있다)
-    private static final String[] ELEVATOR_MAPS = {"/maps/8f.txt", "/maps/3f.txt"};
+    private static final String[] ELEVATOR_MAPS = {"/maps/1f.txt", "/maps/8f.txt", "/maps/3f.txt"};
     private static final String LAST_MAP = "/maps/b1.txt";
 
-    // 1. 세 맵 모두 예외 없이 읽힌다.
+    // 1. 맵 모두 예외 없이 읽힌다.
     // 파일이 없으면 IOException, 어떤 줄이 첫 줄보다 짧으면 글자 위치 예외가 나서 테스트가 실패한다.
     // throws IOException: 예외를 잡지 않고 그대로 두면 JUnit이 실패로 표시한다
     @Test
