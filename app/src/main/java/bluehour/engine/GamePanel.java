@@ -14,6 +14,7 @@ import java.awt.event.FocusEvent;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
+import java.util.Random;
 import javax.swing.JPanel;
 import javax.swing.Timer;
 
@@ -36,6 +37,15 @@ public class GamePanel extends JPanel {
     private static final String CLOSE_HINT_ID = "U_CLOSE_HINT"; // 단서 팝업 닫기
     private static final String INTERACT_HINT_ID = "U_INTERACT_HINT"; // 상호작용할 칸 앞
     private static final String KEYCARD_HINT_ID = "U_KEYCARD_HINT"; // 잠긴 문 앞, 카드키 없음
+
+    // 비네트: 화면 가장자리를 어둡게 해서 시야가 좁은 느낌을 준다. 있는 듯 없는 듯하게
+    // (약하게, 넓게 퍼지게). 세게 하면 옆쪽의 문·카드키까지 묻힌다
+    private static final int VIGNETTE_WIDTH = 1280; // 창 안쪽 크기와 같게 만든다
+    private static final int VIGNETTE_HEIGHT = 720;
+    private static final double VIGNETTE_START = 0.4; // 가운데~모서리 거리의 이 비율부터 어두워진다
+    private static final int VIGNETTE_MAX_ALPHA = 80; // 모서리 진하기 (0 투명 ~ 255 완전 검정)
+    // 노이즈: 투명도를 점마다 ±8 안에서 흔든다. 덮은 결과를 정수로 자를 때 생기는 띠를 가린다
+    private static final double VIGNETTE_NOISE = 16;
     // #endregion
 
     // #region 생성자로 받는 것
@@ -53,6 +63,9 @@ public class GamePanel extends JPanel {
     private final InputState input = new InputState();
     private final RaycastRenderer renderer = new RaycastRenderer();
     private final Clue clue = new Clue(); // 단서 그리기. 모양과 글꼴은 Clue에서 ID를 보고 정함
+    // 비네트 그림. 처음 한 번만 만들고 매 프레임 덮기만 한다 (연출은 미리 만든 것을 보여 준다).
+    // 맵이 아니라 화면(렌즈) 효과라 렌더러가 아니라 여기서 덮는다. 쌓는 순서도 여기서 정한다
+    private final BufferedImage vignette = makeVignette(VIGNETTE_WIDTH, VIGNETTE_HEIGHT);
     // #endregion
 
     // #region 게임 루프
@@ -189,6 +202,8 @@ public class GamePanel extends JPanel {
         // 마지막 null은 이미지 로딩 알림용인데, 이미 다 그린 그림이라 필요 없다
         BufferedImage frame = renderer.render(world);
         g.drawImage(frame, 0, 0, getWidth(), getHeight(), null);
+        // 비네트를 렌더러 그림 위에 덮는다. 단서 팝업·안내 글자보다 먼저 그려야 글자는 안 어두워진다
+        g.drawImage(vignette, 0, 0, getWidth(), getHeight(), null);
 
         // 디버그용: 플레이어 위치와 방향을 글자로 띄워 이동을 확인한다. SHOW_DEBUG가 true일 때만
         // TODO: 나중에 설정의 '디버그 표시'로 켜고 끄게 한다
@@ -228,5 +243,36 @@ public class GamePanel extends JPanel {
             // else if인 이유: 단서를 보는 동안에도 단서 칸을 바라보고 있어서, 따로 if면 팝업 위에 겹친다
             clue.paintPrompt((Graphics2D) g, getWidth(), getHeight(), script.get(INTERACT_HINT_ID));
         }
+    }
+
+    // 가장자리로 갈수록 검정이 진해지는 반투명 그림을 만든다
+    private static BufferedImage makeVignette(int width, int height) {
+        // ARGB: 점마다 투명도(A)까지 저장한다. 렌더러의 RGB 그림과 달리 뒤가 비쳐 보여야 해서
+        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        double centerX = width / 2.0;
+        double centerY = height / 2.0;
+        double maxDistance = Math.hypot(centerX, centerY); // 가운데에서 모서리까지 거리
+        // 시드 고정: 켤 때마다 같은 무늬. 한 번만 만들고 점마다 다음 난수를 꺼내 쓴다
+        // (반복문 안에서 새로 만들면 매번 첫 난수만 나와서 모든 점이 똑같이 흔들린다)
+        Random random = new Random(1);
+
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                // 가운데 0 ~ 모서리 1
+                double t = Math.hypot(x - centerX, y - centerY) / maxDistance;
+                // START 안쪽은 0, START부터 모서리까지 0~1로 늘어난다
+                double amount = Math.max(0.0, (t - VIGNETTE_START) / (1.0 - VIGNETTE_START));
+                // 제곱: 처음엔 살짝, 모서리로 갈수록 빠르게 어두워진다 (경계선이 안 보이게)
+                double alpha = amount * amount * VIGNETTE_MAX_ALPHA; // 소수 그대로 둔다 (노이즈를 더하려고)
+                // 노이즈: 비네트가 걸리는 곳만 투명도를 점마다 조금씩 흔든다.
+                // 덮은 결과를 정수로 자를 때 생기는 띠가 고운 입자로 흩어진다 (그레인)
+                if (amount > 0) {
+                    alpha += (random.nextDouble() - 0.5) * VIGNETTE_NOISE; // -8 ~ +8
+                }
+                int a = (int) Math.max(0, Math.min(255, alpha)); // 0~255 밖으로 안 나가게
+                image.setRGB(x, y, new Color(0, 0, 0, a).getRGB()); // 검정 + 투명도
+            }
+        }
+        return image;
     }
 }

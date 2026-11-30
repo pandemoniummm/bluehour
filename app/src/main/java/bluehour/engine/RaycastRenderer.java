@@ -44,6 +44,10 @@ public class RaycastRenderer {
     private static final double BASEBOARD_RATIO = 0.06; // 벽 높이의 6%
     // 천장 몰딩: 벽 위쪽 띠. 벽이 천장에 닿은 선이 생긴다. 걸레받이보다 얇게
     private static final double MOLDING_RATIO = 0.03; // 벽 높이의 3%
+    // 디더링: 밝기를 정수로 자를 때 생기는 계단(밴딩)을 가린다.
+    // 줄 번호에 따라 반올림 기준을 0, 0.5, 0.25, 0.75로 어긋나게 해서 이웃 줄끼리 섞이게 한다.
+    // 벽은 세로줄(x), 천장·바닥은 가로줄(row) 단위로 칠해서 한 방향으로만 섞인다
+    private static final double[] DITHER_OFFSETS = {0.0, 0.5, 0.25, 0.75};
     // #endregion
 
     // #region 단서 게시물
@@ -130,9 +134,9 @@ public class RaycastRenderer {
         for (int row = 1; row <= half; row++) { // row: 가운데에서 몇 줄 떨어졌나 (0이면 거리가 무한대라 1부터)
             double rowDist = WALL_HEIGHT_SCALE * RENDER_HEIGHT / (2.0 * row);
             double light = brightness(rowDist);
-            g.setColor(darken(FLOOR_COLOR, light));
+            g.setColor(darken(FLOOR_COLOR, light, row));
             g.fillRect(0, half + row - 1, RENDER_WIDTH, 1); // 가운데 아래쪽 = 바닥
-            g.setColor(darken(CEILING_COLOR, light));
+            g.setColor(darken(CEILING_COLOR, light, row));
             g.fillRect(0, half - row, RENDER_WIDTH, 1); // 가운데 위쪽 = 천장 (바닥과 대칭)
         }
 
@@ -264,25 +268,25 @@ public class RaycastRenderer {
             // setColor는 붓에 물감만 묻히고, 실제로 칠하는 건 fillRect다 (둘은 항상 붙어 다닌다)
             // 멀수록 어둡게. 바닥·천장([1])과 같은 brightness()를 써서 같은 거리면 같은 밝기다
             double light = brightness(perpWallDist);
-            g.setColor(darken(wallColor(floor, mapX, mapY, hitVerticalLine), light));
+            g.setColor(darken(wallColor(floor, mapX, mapY, hitVerticalLine), light, x));
             g.fillRect(x, drawStart, 1, lineHeight);
 
             // 걸레받이: 벽 아래 끝을 한 번 더 칠한다. 같은 거리라 벽과 같은 light를 쓴다
             int baseboardHeight = (int) (lineHeight * BASEBOARD_RATIO);
             int baseboardStart = drawStart + lineHeight - baseboardHeight; // 벽 아래 끝에서 띠 높이만큼 위
-            g.setColor(darken(hitVerticalLine ? BASEBOARD_COLOR : BASEBOARD_DARK_COLOR, light));
+            g.setColor(darken(hitVerticalLine ? BASEBOARD_COLOR : BASEBOARD_DARK_COLOR, light, x));
             g.fillRect(x, baseboardStart, 1, baseboardHeight);
 
             // 천장 몰딩: 걸레받이를 위아래로 뒤집은 것. 벽 위 끝(drawStart)부터 아래로 칠한다
             int moldingHeight = (int) (lineHeight * MOLDING_RATIO);
-            g.setColor(darken(hitVerticalLine ? MOLDING_COLOR : MOLDING_DARK_COLOR, light));
+            g.setColor(darken(hitVerticalLine ? MOLDING_COLOR : MOLDING_DARK_COLOR, light, x));
             g.fillRect(x, drawStart, 1, moldingHeight);
 
             // 단서 게시물: 단서 칸이고 이 세로줄이 게시물 가로 범위 안이면 가운데 부분만 초록으로 덮어 칠한다
             if (floor.isClue(mapX, mapY) && wallX >= POSTER_LEFT && wallX <= POSTER_RIGHT) {
                 int posterTop = drawStart + (int) (lineHeight * POSTER_TOP);
                 int posterHeight = (int) (lineHeight * (POSTER_BOTTOM - POSTER_TOP));
-                g.setColor(darken(hitVerticalLine ? CLUE_COLOR : CLUE_DARK_COLOR, light));
+                g.setColor(darken(hitVerticalLine ? CLUE_COLOR : CLUE_DARK_COLOR, light, x));
                 g.fillRect(x, posterTop, 1, posterHeight);
             }
 
@@ -291,13 +295,14 @@ public class RaycastRenderer {
                 if (wallX >= HOLDER_LEFT && wallX <= HOLDER_RIGHT) {
                     int holderTop = drawStart + (int) (lineHeight * HOLDER_TOP);
                     int holderHeight = (int) (lineHeight * (HOLDER_BOTTOM - HOLDER_TOP));
-                    g.setColor(darken(HOLDER_COLOR, light));
+                    g.setColor(darken(HOLDER_COLOR, light, x));
                     g.fillRect(x, holderTop, 1, holderHeight);
                 }
                 if (wallX >= CARD_LEFT && wallX <= CARD_RIGHT) {
                     int cardTop = drawStart + (int) (lineHeight * CARD_TOP);
                     int cardHeight = (int) (lineHeight * (CARD_BOTTOM - CARD_TOP));
-                    g.setColor(darken(hitVerticalLine ? KEYCARD_COLOR : KEYCARD_DARK_COLOR, light));
+                    g.setColor(
+                            darken(hitVerticalLine ? KEYCARD_COLOR : KEYCARD_DARK_COLOR, light, x));
                     g.fillRect(x, cardTop, 1, cardHeight);
                 }
             }
@@ -309,7 +314,7 @@ public class RaycastRenderer {
                 int doorBottom = drawStart + lineHeight; // 바닥까지. 걸레받이도 덮는다
                 if (wallX >= DOOR_LEFT - DOOR_FRAME && wallX <= DOOR_RIGHT + DOOR_FRAME) {
                     int frameTop = drawStart + (int) (lineHeight * (DOOR_TOP - DOOR_FRAME));
-                    g.setColor(darken(DOOR_FRAME_COLOR, light));
+                    g.setColor(darken(DOOR_FRAME_COLOR, light, x));
                     g.fillRect(x, frameTop, 1, doorBottom - frameTop);
                 }
                 if (wallX >= DOOR_LEFT && wallX <= DOOR_RIGHT) {
@@ -318,7 +323,7 @@ public class RaycastRenderer {
                     boolean seam =
                             floor.isElevator(mapX, mapY)
                                     && Math.abs(wallX - ELEVATOR_SEAM_X) < ELEVATOR_SEAM_HALF_WIDTH;
-                    g.setColor(darken(seam ? ELEVATOR_SEAM_COLOR : doorColor, light));
+                    g.setColor(darken(seam ? ELEVATOR_SEAM_COLOR : doorColor, light, x));
                     g.fillRect(x, doorTop, 1, doorBottom - doorTop);
                 }
             }
@@ -368,11 +373,14 @@ public class RaycastRenderer {
         return MIN_BRIGHTNESS + (1.0 - MIN_BRIGHTNESS) * Math.exp(-distance / FOG_DISTANCE);
     }
 
-    // 색의 빨강·초록·파랑에 같은 비율(0~1)을 곱해 어둡게 한다
-    private static Color darken(Color c, double brightness) {
+    // 색의 빨강·초록·파랑에 같은 비율(0~1)을 곱해 어둡게 한다.
+    // line(칠하는 줄 번호)에 따라 반올림 기준을 바꿔 밴딩을 가린다 (디더링).
+    // 밝기는 최대 1이라 255 × 1 + 0.75도 int로 자르면 255라 범위를 넘지 않는다
+    private static Color darken(Color c, double brightness, int line) {
+        double offset = DITHER_OFFSETS[line % DITHER_OFFSETS.length]; // 0~3번째를 돌아가며 쓴다
         return new Color(
-                (int) (c.getRed() * brightness),
-                (int) (c.getGreen() * brightness),
-                (int) (c.getBlue() * brightness));
+                (int) (c.getRed() * brightness + offset),
+                (int) (c.getGreen() * brightness + offset),
+                (int) (c.getBlue() * brightness + offset));
     }
 }
