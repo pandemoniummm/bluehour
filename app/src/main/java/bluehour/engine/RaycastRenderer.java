@@ -41,6 +41,8 @@ public class RaycastRenderer {
     private static final double MIN_BRIGHTNESS = 0.3; // 아무리 멀어도 이만큼은 보인다 (0이면 완전 검정)
     // 걸레받이: 벽 아래쪽 띠. 벽이 바닥에 닿은 선이 생겨서 벽이 떠 보이지 않는다
     private static final double BASEBOARD_RATIO = 0.06; // 벽 높이의 6%
+    // 천장 몰딩: 벽 위쪽 띠. 벽이 천장에 닿은 선이 생긴다. 걸레받이보다 얇게
+    private static final double MOLDING_RATIO = 0.03; // 벽 높이의 3%
     // #endregion
 
     // #region 색
@@ -52,6 +54,9 @@ public class RaycastRenderer {
     private static final Color WALL_DARK_COLOR = new Color(0x393E48); // 가로선 벽 (어두움)
     private static final Color BASEBOARD_COLOR = new Color(0x343842); // 세로선 걸레받이 (밝음)
     private static final Color BASEBOARD_DARK_COLOR = new Color(0x2A2D35); // 가로선 걸레받이 (어두움)
+    // 몰딩은 벽보다 조금 밝게: 걸레받이(어두움)와 반대로 위쪽 끝을 밝은 선으로 마감한다
+    private static final Color MOLDING_COLOR = new Color(0x5C626D); // 세로선 몰딩 (밝음)
+    private static final Color MOLDING_DARK_COLOR = new Color(0x3F444E); // 가로선 몰딩 (어두움)
     private static final Color DOOR_COLOR = new Color(0x7A5C3E); // 세로선 문 (밝음)
     private static final Color DOOR_DARK_COLOR = new Color(0x523D29); // 가로선 문 (어두움)
     private static final Color ELEVATOR_COLOR = new Color(0x9C8A4E); // 세로선 엘리베이터 (밝음)
@@ -219,6 +224,11 @@ public class RaycastRenderer {
             int baseboardStart = drawStart + lineHeight - baseboardHeight; // 벽 아래 끝에서 띠 높이만큼 위
             g.setColor(darken(hitVerticalLine ? BASEBOARD_COLOR : BASEBOARD_DARK_COLOR, light));
             g.fillRect(x, baseboardStart, 1, baseboardHeight);
+
+            // 천장 몰딩: 걸레받이를 위아래로 뒤집은 것. 벽 위 끝(drawStart)부터 아래로 칠한다
+            int moldingHeight = (int) (lineHeight * MOLDING_RATIO);
+            g.setColor(darken(hitVerticalLine ? MOLDING_COLOR : MOLDING_DARK_COLOR, light));
+            g.fillRect(x, drawStart, 1, moldingHeight);
         }
 
         // 직접 빌린 그래픽 컨텍스트라 직접 반납한다
