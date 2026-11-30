@@ -37,8 +37,8 @@ public class RaycastRenderer {
     // 1.0 = 벽 높이가 화면 높이 ÷ 거리 그대로. 키울수록 층고가 높아 보인다 (넓은 방이 납작해 보이지 않게)
     private static final double WALL_HEIGHT_SCALE = 2.0;
     // 짧으면 먼 벽이 어둠에 묻혀 방 모양이 안 보이고, 길면 훤해서 무섭지 않다
-    private static final double FOG_DISTANCE = 12.0; // 이 거리(칸)를 갈 때마다 밝기가 약 1/3로 준다
-    private static final double MIN_BRIGHTNESS = 0.3; // 아무리 멀어도 이만큼은 보인다 (0이면 완전 검정)
+    private static final double FOG_DISTANCE = 6.0; // 이 거리(칸)를 갈 때마다 밝기가 약 1/3로 준다
+    private static final double MIN_BRIGHTNESS = 0.2; // 아무리 멀어도 이만큼은 보인다 (0이면 완전 검정)
     // 걸레받이: 벽 아래쪽 띠. 벽이 바닥에 닿은 선이 생겨서 벽이 떠 보이지 않는다
     private static final double BASEBOARD_RATIO = 0.06; // 벽 높이의 6%
     // 천장 몰딩: 벽 위쪽 띠. 벽이 천장에 닿은 선이 생긴다. 걸레받이보다 얇게
