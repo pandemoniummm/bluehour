@@ -79,6 +79,11 @@ public class World {
         return player;
     }
 
+    /** 지금 층 번호 (0 = 1층, 1 = 8층, 2 = 3층, 3 = 지하). 렌더러가 층별 분위기를 고를 때 쓴다 */
+    public int getFloorIndex() {
+        return floorIndex;
+    }
+
     /** 지금 열린 단서 ID (없으면 null). GamePanel이 읽어서 단서 상자를 그린다 */
     public String getOpenClueId() {
         return openClueId;
