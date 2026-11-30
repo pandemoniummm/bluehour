@@ -9,13 +9,13 @@ import java.awt.image.BufferedImage;
 
 /**
  * 1인칭 화면을 그린다 (레이캐스팅). World를 읽기만 하고, 그린 그림(BufferedImage)을 GamePanel에 넘긴다.
- *
- * 한 프레임에 하는 일 (render 안의 [1]~[5] 표시와 같다)
- *   [1] 천장·바닥: 가운데(먼 곳)에서 위·아래 끝(가까운 곳)으로 한 줄씩, 거리에 따라 어둡게 칠한다
- *   [2] 광선 방향: 화면 세로줄 x마다 부채꼴 안 위치(cameraX)를 구하고 광선 방향을 정한다
+ * <p>
+ * 한 프레임에 하는 일 (render 안의 [1]~[5] 표시와 같다)<br>
+ *   [1] 천장·바닥: 가운데(먼 곳)에서 위·아래 끝(가까운 곳)으로 한 줄씩, 거리에 따라 어둡게 칠한다<br>
+ *   [2] 광선 방향: 화면 세로줄 x마다 부채꼴 안 위치(cameraX)를 구하고 광선 방향을 정한다<br>
  *   [3] DDA 준비: 출발 칸(mapX/Y), 경계선 사이 간격(deltaDist), 어느 쪽으로 가나(step),
- *       첫 경계선까지 남은 길이(sideDist)
- *   [4] DDA: 더 가까운 경계선부터 한 칸씩 넘으며 벽 칸을 찾는다
+ *       첫 경계선까지 남은 길이(sideDist)<br>
+ *   [4] DDA: 더 가까운 경계선부터 한 칸씩 넘으며 벽 칸을 찾는다<br>
  *   [5] 벽 그리기: 벽까지 수직 거리 → 벽 높이(화면 높이 × 배율 / 거리) → 거리에 따라 어둡게 → 세로선 한 줄 칠하기
  *
  * [2]~[5]는 세로줄(RENDER_WIDTH개)마다 반복한다. 플레이어는 움직이지 않고 계산만 한다.
@@ -36,16 +36,27 @@ public class RaycastRenderer {
     // #region 벽 높이와 거리 어둡게
     // 1.0 = 벽 높이가 화면 높이 ÷ 거리 그대로. 키울수록 층고가 높아 보인다 (넓은 방이 납작해 보이지 않게)
     private static final double WALL_HEIGHT_SCALE = 2.0;
-    private static final double FOG_DISTANCE = 10.0; // 이 거리(칸)쯤에서 가장 어두워진다
+    // 짧으면 먼 벽이 어둠에 묻혀 방 모양이 안 보이고, 길면 훤해서 무섭지 않다
+    private static final double FOG_DISTANCE = 6.0; // 이 거리(칸)를 갈 때마다 밝기가 약 1/3로 준다
     private static final double MIN_BRIGHTNESS = 0.2; // 아무리 멀어도 이만큼은 보인다 (0이면 완전 검정)
+    // 걸레받이: 벽 아래쪽 띠. 벽이 바닥에 닿은 선이 생겨서 벽이 떠 보이지 않는다
+    private static final double BASEBOARD_RATIO = 0.06; // 벽 높이의 6%
+    // 천장 몰딩: 벽 위쪽 띠. 벽이 천장에 닿은 선이 생긴다. 걸레받이보다 얇게
+    private static final double MOLDING_RATIO = 0.03; // 벽 높이의 3%
     // #endregion
 
     // #region 색
     // 화면 색 (헥스코드: 디자인 툴에서 그대로 복사해 #만 0x로 바꾼다)
     private static final Color CEILING_COLOR = new Color(0x3A404D); // 푸른 회색 (벽보다 조금 어둡게, 바닥보다 밝게)
     private static final Color FLOOR_COLOR = new Color(0x23262D); // 푸른 기 도는 짙은 회색
-    private static final Color WALL_COLOR = new Color(0x7C8493); // 세로선 벽 (밝음)
-    private static final Color WALL_DARK_COLOR = new Color(0x535A68); // 가로선 벽 (어두움)
+    // 벽이 천장·바닥보다 너무 밝으면 벽만 떠 보여서, 천장을 올리지 않고 벽을 낮췄다 (분위기는 어둡게 유지)
+    private static final Color WALL_COLOR = new Color(0x555B66); // 세로선 벽 (밝음)
+    private static final Color WALL_DARK_COLOR = new Color(0x393E48); // 가로선 벽 (어두움)
+    private static final Color BASEBOARD_COLOR = new Color(0x343842); // 세로선 걸레받이 (밝음)
+    private static final Color BASEBOARD_DARK_COLOR = new Color(0x2A2D35); // 가로선 걸레받이 (어두움)
+    // 몰딩은 벽보다 조금 밝게: 걸레받이(어두움)와 반대로 위쪽 끝을 밝은 선으로 마감한다
+    private static final Color MOLDING_COLOR = new Color(0x5C626D); // 세로선 몰딩 (밝음)
+    private static final Color MOLDING_DARK_COLOR = new Color(0x3F444E); // 가로선 몰딩 (어두움)
     private static final Color DOOR_COLOR = new Color(0x7A5C3E); // 세로선 문 (밝음)
     private static final Color DOOR_DARK_COLOR = new Color(0x523D29); // 가로선 문 (어두움)
     private static final Color ELEVATOR_COLOR = new Color(0x9C8A4E); // 세로선 엘리베이터 (밝음)
@@ -207,6 +218,17 @@ public class RaycastRenderer {
             double light = brightness(perpWallDist);
             g.setColor(darken(wallColor(floor, mapX, mapY, hitVerticalLine), light));
             g.fillRect(x, drawStart, 1, lineHeight);
+
+            // 걸레받이: 벽 아래 끝을 한 번 더 칠한다. 같은 거리라 벽과 같은 light를 쓴다
+            int baseboardHeight = (int) (lineHeight * BASEBOARD_RATIO);
+            int baseboardStart = drawStart + lineHeight - baseboardHeight; // 벽 아래 끝에서 띠 높이만큼 위
+            g.setColor(darken(hitVerticalLine ? BASEBOARD_COLOR : BASEBOARD_DARK_COLOR, light));
+            g.fillRect(x, baseboardStart, 1, baseboardHeight);
+
+            // 천장 몰딩: 걸레받이를 위아래로 뒤집은 것. 벽 위 끝(drawStart)부터 아래로 칠한다
+            int moldingHeight = (int) (lineHeight * MOLDING_RATIO);
+            g.setColor(darken(hitVerticalLine ? MOLDING_COLOR : MOLDING_DARK_COLOR, light));
+            g.fillRect(x, drawStart, 1, moldingHeight);
         }
 
         // 직접 빌린 그래픽 컨텍스트라 직접 반납한다
@@ -238,11 +260,14 @@ public class RaycastRenderer {
         }
     }
 
-    // 거리(칸)에 따른 밝기 0~1. 거리 0이면 1(원래 색), FOG_DISTANCE로 갈수록 어두워지고
-    // MIN_BRIGHTNESS 밑으로는 안 내려간다. 벽과 바닥·천장이 이 메서드 하나를 같이 써서
-    // 안개 공식을 바꾸면 둘이 같이 바뀐다 (따로 쓰면 하나만 고쳤을 때 이음새가 생긴다)
+    // 거리(칸)에 따른 밝기 0~1. 거리 0이면 1(원래 색), 멀수록 계속 조금씩 어두워지며
+    // MIN_BRIGHTNESS에 가까워진다 (지수 안개). 예전 직선 공식 max(MIN, 1 - 거리/FOG)는
+    // 일정 거리부터 밝기가 똑같아져서, 바닥 먼 쪽이 검은 띠가 되고 먼 기둥이 떠 보였다.
+    // 벽과 바닥·천장이 이 메서드 하나를 같이 써서 안개 공식을 바꾸면 둘이 같이 바뀐다
+    // (따로 쓰면 하나만 고쳤을 때 이음새가 생긴다)
     private static double brightness(double distance) {
-        return Math.max(MIN_BRIGHTNESS, 1.0 - distance / FOG_DISTANCE);
+        // Math.exp(x)는 e^x. 거리가 FOG_DISTANCE만큼 늘 때마다 남은 밝기에 약 1/3(1/e)을 곱한다
+        return MIN_BRIGHTNESS + (1.0 - MIN_BRIGHTNESS) * Math.exp(-distance / FOG_DISTANCE);
     }
 
     // 색의 빨강·초록·파랑에 같은 비율(0~1)을 곱해 어둡게 한다
