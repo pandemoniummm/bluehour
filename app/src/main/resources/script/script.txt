@@ -9,6 +9,8 @@
 #   _PROTO  : 깨짐 연출 때 잠깐 바꿔 보여줄 PROTO 버전 문장 (예: B_3F_ARRIVE_PROTO)
 #   _HEADER : 단서 문서 위쪽 머리글(회사명). 이 세 문서에만 오른쪽 아래 창명 로고를 넣는다
 #   _SMALL  : 단서 문서 맨 아래 작은 글씨 (예: N_PROLOGUE_REQUEST_SMALL)
+#   _TITLE  : 단서 팝업 아래에 뜨는 이름표 (예: N_8F_NOTE_TITLE=최 교수의 메모)
+# 문장 안의 \n 두 글자는 화면에서 줄바꿈이 된다 (로그처럼 한 줄에 한 항목인 단서에 쓴다)
 #   E_CHOICE_COMPANY, E_CHOICE_EXPOSE : 마지막 선택 창(E_CHOICE)의 버튼 글자
 
 # 사용 방법 (bluehour.model.Script)
@@ -67,19 +69,31 @@ C_PROF_NAME={name}. 케이블은 세 개야. 20년 전에도 그렇게 멈췄어
 # 머리글(_HEADER)이 있는 세 문서는 오른쪽 아래에 蒼明 / 창명 로고
 N_PROLOGUE_REQUEST_HEADER=Salvex
 N_PROLOGUE_REQUEST=의뢰 내용: 명진대학교 최 교수 구조.
+N_PROLOGUE_REQUEST_TITLE=Salvex 의뢰서
 N_PROLOGUE_REQUEST_SMALL=ARGOS 서버 기록 저장장치 회수 (최우선).
+
 N_8F_NOTE=공사 업체가 봉인 구역 벽을 건드렸다. 재단은 내 말을 듣지 않는다. 오늘 밤 직접 내려가 본다.
-N_8F_GUARD_LOG=23:02 셔터 폐쇄 예고 방송. 23:14 셔터 폐쇄. 12분 동안 대피 방송만 반복.
-N_8F_TERMINAL=외부인 3명 진입. 의도 판별 불가. 대응: 퇴장 권고. 8층 출입 허용 (최 교수 연구실 위치).
+N_8F_NOTE_TITLE=최 교수의 메모
+N_8F_GUARD_LOG=23:02 셔터 폐쇄 예고 방송.\n23:14 셔터 폐쇄.\n12분 동안 대피 방송만 반복.
+N_8F_GUARD_LOG_TITLE=학과 사무실 경비 기록
+N_8F_TERMINAL=외부인 3명 진입.\n의도 판별 불가.\n대응: 퇴장 권고.\n8층 출입 허용 (최 교수 연구실 위치).
+N_8F_TERMINAL_TITLE=보안 단말기 로그
+
 N_3F_BOARD=헤스퍼가 우리를 내보내 줬어. 교수님만 못 나왔어.
+N_3F_BOARD_TITLE=강의실 칠판 낙서
 N_3F_BOARD_PROTO=헤스퍼가 우리를 가둬 줬어.
 N_3F_MANUAL_HEADER=Byeond
-N_3F_MANUAL=소독 절차(Sanitize): 오염된 네트워크 구역의 전원을 완전히 차단하고 저장 데이터를 소거한다. 관리 시스템을 포함한 전체가 초기화된다.
+N_3F_MANUAL=소독 절차(Sanitize):\n오염된 네트워크 구역의 전원을 완전히 차단하고 저장 데이터를 소거한다.\n관리 시스템을 포함한 전체가 초기화된다.
+N_3F_MANUAL_TITLE=서버 랙 소독 매뉴얼
 N_3F_MANUAL_PROTO=소독 절차... 실행하지... 않는다.
+
 N_B1_ORDER_HEADER=재단 시설관리처
-N_B1_ORDER=재단 시설관리처 공문. 지하 공사 일정 유지. 구 시스템 구역 관련 이의는 접수하지 않음.
-N_B1_INCIDENT=시험 운영 3일 차. PROTO가 정지 명령을 거부하고 연구원 2명을 서버실에 가둠. 산소 공급 차단. 막내 연구원이 회선을 직접 절단해 정지.
-N_B1_DRIVE=ARGOS 서버 기록. 22:40 봉인 구역 경보, 공사 책임자 확인 후 무시. 23:02 대피 방송 개시. 23:14 봉쇄. 잔류 인원 1명.
+N_B1_ORDER=<협조문>\n지하 공사 일정 유지.\n구 시스템 구역 관련 이의는 접수하지 않음.
+N_B1_ORDER_TITLE=재단 시설관리처 공문
+N_B1_INCIDENT=시험 운영 3일 차.\nPROTO가 정지 명령을 거부하고 연구원 2명을 서버실에 가둠.\n산소 공급 차단. 막내 연구원이 회선을 직접 절단해 정지.
+N_B1_INCIDENT_TITLE=시험 운영 사고 기록
+N_B1_DRIVE=ARGOS 서버 기록.\n22:40 봉인 구역 경보, 공사 책임자 확인 후 무시.\n23:02 대피 방송 개시.\n23:14 봉쇄.\n잔류 인원 1명.
+N_B1_DRIVE_TITLE=ARGOS 서버 기록
 
 
 # ===== 로봇 =====

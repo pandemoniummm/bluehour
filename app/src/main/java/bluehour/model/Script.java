@@ -60,7 +60,9 @@ public class Script {
                 continue;
             }
             String id = line.substring(0, separator); // '=' 바로 앞까지
-            String text = line.substring(separator + 1); // '=' 다음부터 끝까지
+            // '=' 다음부터 끝까지. 대본에 적힌 \n 두 글자(역슬래시 + n)는 진짜 줄바꿈으로 바꾼다.
+            // "\\n"은 자바에서 역슬래시 + n 두 글자, "\n"은 줄바꿈 한 글자다
+            String text = line.substring(separator + 1).replace("\\n", "\n");
             lines.put(id, text);
         }
     }
