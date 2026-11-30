@@ -39,6 +39,8 @@ public class RaycastRenderer {
     // 짧으면 먼 벽이 어둠에 묻혀 방 모양이 안 보이고, 길면 훤해서 무섭지 않다
     private static final double FOG_DISTANCE = 12.0; // 이 거리(칸)쯤에서 가장 어두워진다
     private static final double MIN_BRIGHTNESS = 0.3; // 아무리 멀어도 이만큼은 보인다 (0이면 완전 검정)
+    // 걸레받이: 벽 아래쪽 띠. 벽이 바닥에 닿은 선이 생겨서 벽이 떠 보이지 않는다
+    private static final double BASEBOARD_RATIO = 0.06; // 벽 높이의 6%
     // #endregion
 
     // #region 색
@@ -48,6 +50,8 @@ public class RaycastRenderer {
     // 벽이 천장·바닥보다 너무 밝으면 벽만 떠 보여서, 천장을 올리지 않고 벽을 낮췄다 (분위기는 어둡게 유지)
     private static final Color WALL_COLOR = new Color(0x555B66); // 세로선 벽 (밝음)
     private static final Color WALL_DARK_COLOR = new Color(0x393E48); // 가로선 벽 (어두움)
+    private static final Color BASEBOARD_COLOR = new Color(0x343842); // 세로선 걸레받이 (밝음)
+    private static final Color BASEBOARD_DARK_COLOR = new Color(0x2A2D35); // 가로선 걸레받이 (어두움)
     private static final Color DOOR_COLOR = new Color(0x7A5C3E); // 세로선 문 (밝음)
     private static final Color DOOR_DARK_COLOR = new Color(0x523D29); // 가로선 문 (어두움)
     private static final Color ELEVATOR_COLOR = new Color(0x9C8A4E); // 세로선 엘리베이터 (밝음)
@@ -209,6 +213,12 @@ public class RaycastRenderer {
             double light = brightness(perpWallDist);
             g.setColor(darken(wallColor(floor, mapX, mapY, hitVerticalLine), light));
             g.fillRect(x, drawStart, 1, lineHeight);
+
+            // 걸레받이: 벽 아래 끝을 한 번 더 칠한다. 같은 거리라 벽과 같은 light를 쓴다
+            int baseboardHeight = (int) (lineHeight * BASEBOARD_RATIO);
+            int baseboardStart = drawStart + lineHeight - baseboardHeight; // 벽 아래 끝에서 띠 높이만큼 위
+            g.setColor(darken(hitVerticalLine ? BASEBOARD_COLOR : BASEBOARD_DARK_COLOR, light));
+            g.fillRect(x, baseboardStart, 1, baseboardHeight);
         }
 
         // 직접 빌린 그래픽 컨텍스트라 직접 반납한다
