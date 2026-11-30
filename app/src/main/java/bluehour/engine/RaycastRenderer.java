@@ -26,9 +26,11 @@ import java.awt.image.BufferedImage;
  */
 public class RaycastRenderer {
     // #region 해상도
-    // 내부 해상도. 연산량을 줄이기 위해 작게 그리고 GamePanel이 2배로 늘려 붙인다.
-    private static final int RENDER_WIDTH = 640;
-    private static final int RENDER_HEIGHT = 360;
+    // 내부 해상도. 창 안쪽 크기(1280×720)와 같게 그려 GamePanel이 늘리지 않고 그대로 붙인다.
+    // 작게 그려 늘리면 비스듬한 벽 윗선의 계단이 크게 보여서 창 크기에 맞췄다.
+    // 움직일 때 끊기면 960×540처럼 줄인다 (GamePanel이 창 크기로 늘려 붙인다)
+    private static final int RENDER_WIDTH = 1280;
+    private static final int RENDER_HEIGHT = 720;
     // #endregion
 
     // #region 벽 높이와 거리 어둡게

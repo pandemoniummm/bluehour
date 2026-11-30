@@ -141,7 +141,8 @@ public class GamePanel extends JPanel {
     protected void paintComponent(Graphics g) {
         super.paintComponent(g); // 지난 그림 지우기 등 JPanel 원래 동작
 
-        // 렌더러가 그린 640×360 그림을 패널 크기(1280×720)로 늘려서 붙인다.
+        // 렌더러가 그린 그림을 패널 크기에 맞춰 붙인다. 지금은 렌더러 해상도와 패널이 둘 다 1280×720이라
+        // 늘리지 않고 그대로 붙는다 (렌더러 해상도를 줄이면 여기서 늘어난다).
         // 마지막 null은 이미지 로딩 알림용인데, 이미 다 그린 그림이라 필요 없다
         BufferedImage frame = renderer.render(world);
         g.drawImage(frame, 0, 0, getWidth(), getHeight(), null);
