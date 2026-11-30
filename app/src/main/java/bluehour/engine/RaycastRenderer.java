@@ -17,7 +17,7 @@ import java.awt.image.BufferedImage;
  *       첫 경계선까지 남은 길이(sideDist)<br>
  *   [4] DDA: 더 가까운 경계선부터 한 칸씩 넘으며 벽 칸을 찾는다<br>
  *   [5] 벽 그리기: 벽까지 수직 거리 → 면 안 가로 위치(wallX) → 벽 높이(화면 높이 × 배율 / 거리)
- *       → 거리에 따라 어둡게 → 세로선 한 줄 칠하기 → 걸레받이·몰딩·단서 게시물·문짝 덧칠하기
+ *       → 거리에 따라 어둡게 → 세로선 한 줄 칠하기 → 걸레받이·몰딩·단서 게시물·카드키 거치대·문짝 덧칠하기
  * <p>
  * [2]~[5]는 세로줄(RENDER_WIDTH개)마다 반복한다. 플레이어는 움직이지 않고 계산만 한다.
  * <p>
@@ -66,6 +66,19 @@ public class RaycastRenderer {
     private static final double ELEVATOR_SEAM_HALF_WIDTH = 0.01;
     // #endregion
 
+    // #region 카드키 거치대
+    // 카드키 칸 면 위에 붙은 거치대(어두운 상자)와 그 안의 카드. 비율 기준은 단서 게시물과 같다
+    // 눈높이(0.5) 바로 아래에 둬서 손 뻗으면 닿는 높이로 보이게 한다
+    private static final double HOLDER_LEFT = 0.30;
+    private static final double HOLDER_RIGHT = 0.70;
+    private static final double HOLDER_TOP = 0.48;
+    private static final double HOLDER_BOTTOM = 0.64;
+    private static final double CARD_LEFT = 0.38;
+    private static final double CARD_RIGHT = 0.62;
+    private static final double CARD_TOP = 0.51;
+    private static final double CARD_BOTTOM = 0.61;
+    // #endregion
+
     // #region 색
     // 화면 색 (헥스코드: 디자인 툴에서 그대로 복사해 #만 0x로 바꾼다)
     private static final Color CEILING_COLOR = new Color(0x3A404D); // 푸른 회색 (벽보다 조금 어둡게, 바닥보다 밝게)
@@ -84,6 +97,7 @@ public class RaycastRenderer {
     private static final Color ELEVATOR_DARK_COLOR = new Color(0x685C34); // 가로선 엘리베이터 (어두움)
     private static final Color DOOR_FRAME_COLOR = new Color(0x26292F); // 문틀 (걸레받이보다 조금 어둡게)
     private static final Color ELEVATOR_SEAM_COLOR = new Color(0x2E2818); // 엘리베이터 문 사이 틈
+    private static final Color HOLDER_COLOR = new Color(0x1E2025); // 카드키 거치대 (벽보다 훨씬 어둡게 해 카드가 튀게)
     // 교수님은 바랜 흰색: 사람 느낌을 내고, 파랑(배경 톤)·빨강(위험 표시)과 겹치지 않게
     private static final Color PROFESSOR_COLOR = new Color(0xD8D2C4); // 세로선 교수님 (밝음)
     private static final Color PROFESSOR_DARK_COLOR = new Color(0x908C82); // 가로선 교수님 (어두움)
@@ -272,6 +286,22 @@ public class RaycastRenderer {
                 g.fillRect(x, posterTop, 1, posterHeight);
             }
 
+            // 카드키 거치대: 게시물과 같은 방식으로 어두운 상자를 칠하고, 그 안에 주황 카드를 한 번 더 칠한다
+            if (floor.isKeycard(mapX, mapY)) {
+                if (wallX >= HOLDER_LEFT && wallX <= HOLDER_RIGHT) {
+                    int holderTop = drawStart + (int) (lineHeight * HOLDER_TOP);
+                    int holderHeight = (int) (lineHeight * (HOLDER_BOTTOM - HOLDER_TOP));
+                    g.setColor(darken(HOLDER_COLOR, light));
+                    g.fillRect(x, holderTop, 1, holderHeight);
+                }
+                if (wallX >= CARD_LEFT && wallX <= CARD_RIGHT) {
+                    int cardTop = drawStart + (int) (lineHeight * CARD_TOP);
+                    int cardHeight = (int) (lineHeight * (CARD_BOTTOM - CARD_TOP));
+                    g.setColor(darken(hitVerticalLine ? KEYCARD_COLOR : KEYCARD_DARK_COLOR, light));
+                    g.fillRect(x, cardTop, 1, cardHeight);
+                }
+            }
+
             // 문짝 (문, 잠긴 문, 엘리베이터): 칸 면 가운데에 바닥까지 닿는 문을 덮어 칠한다.
             // 바깥 어두운 문틀을 먼저 칠하고 그 안에 문짝을 칠한다 (나중에 칠한 게 위에 보인다)
             Color doorColor = doorColor(floor, mapX, mapY, hitVerticalLine);
@@ -301,16 +331,14 @@ public class RaycastRenderer {
     }
 
     // 광선이 멈춘 칸(x, y)의 종류와 맞은 면에 따라 칠할 색을 고른다.
-    // 교수님은 흰색, 카드키는 주황, 나머지는 회색 벽으로 칠해 멀리서도 구분되게 한다.
-    // 문·엘리베이터·단서 칸은 여기서 보통 벽 색으로 칠하고, 문짝과 게시물은 render()가 위에 덧칠한다.
+    // 교수님은 흰색, 나머지는 회색 벽으로 칠한다.
+    // 문·엘리베이터·단서·카드키 칸도 여기서는 보통 벽 색이고, 문짝·게시물·거치대는 render()가 위에 덧칠한다.
     // 세로선 면은 밝게, 가로선 면은 어둡게 칠해 모서리가 보이게 한다 (입체감).
     // 색을 돌려주기만 하고 칠하기는 render()가 한다. 칸 종류가 늘면 여기에 else if만 더한다.
     // x, y는 맵 칸 좌표다 (render()의 화면 세로줄 x와는 다른 값)
     private Color wallColor(Floor floor, int x, int y, boolean hitVerticalLine) {
         if (floor.isProfessor(x, y)) {
             return hitVerticalLine ? PROFESSOR_COLOR : PROFESSOR_DARK_COLOR;
-        } else if (floor.isKeycard(x, y)) {
-            return hitVerticalLine ? KEYCARD_COLOR : KEYCARD_DARK_COLOR;
         } else {
             return hitVerticalLine ? WALL_COLOR : WALL_DARK_COLOR;
         }
