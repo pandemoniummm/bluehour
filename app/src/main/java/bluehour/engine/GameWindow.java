@@ -5,6 +5,7 @@ import bluehour.model.World;
 import bluehour.ui.EndingScreen;
 import bluehour.ui.Exit;
 import bluehour.ui.Menu;
+import bluehour.ui.Pause;
 import bluehour.ui.Settings;
 import java.awt.CardLayout;
 import java.awt.Dimension;
@@ -55,6 +56,7 @@ public class GameWindow extends JFrame {
         Settings settings = new Settings(WINDOW_WIDTH, WINDOW_HEIGHT);
         // 종료 확인 화면(민지). 세 번째 인자는 띄울 문구. 일시정지의 EXIT는 TO_MAIN_MENU_MESSAGE로 따로 만든다
         Exit exit = new Exit(WINDOW_WIDTH, WINDOW_HEIGHT, Exit.QUIT_GAME_MESSAGE);
+        Pause pause = new Pause(WINDOW_WIDTH, WINDOW_HEIGHT); // 일시정지 화면(민지). GamePanel 위에 얹는다
         EndingScreen ending = new EndingScreen(); // TODO: 임시 엔딩 화면. 민지 화면으로 바꿀 예정
 
         // 람다 안에서 cards, root를 사용하므로 둘을 먼저 만든 다음 panel을 만든다
@@ -64,9 +66,9 @@ public class GameWindow extends JFrame {
         root = new JPanel(cards);
 
         // 엔딩 때 할 일을 넘긴다.
-        // GamePanel 생성자의 두번째 인자가 Runnable이므로 람다가 Runnable이 되고
+        // GamePanel 생성자의 마지막 인자가 Runnable이므로 람다가 Runnable이 되고
         // cards.show()는 엔딩 이벤트가 왔을 때 onEnding.run()에서 실행된다
-        panel = new GamePanel(world, script, () -> cards.show(root, ENDING_CARD));
+        panel = new GamePanel(world, script, pause, () -> cards.show(root, ENDING_CARD));
 
         // 처음 넣은 카드가 처음에 보인다. 그래서 메뉴를 먼저
         root.add(menu, MENU_CARD);
@@ -98,6 +100,9 @@ public class GameWindow extends JFrame {
         //  Exit의 No, 설정의 BACK 둘 다 해당
         exit.getNoButton().addActionListener(e -> cards.show(root, MENU_CARD));
         settings.getBackButton().addActionListener(e -> cards.show(root, MENU_CARD));
+
+        // 일시정지 화면 버튼. 멈추고 다시 켜는 일은 GamePanel이 하고, 창은 버튼만 이어 준다
+        pause.getResumeButton().addActionListener(e -> panel.resumeGame());
     }
 
     // START 버튼이 부른다. 게임 카드로 바꾸고 루프를 켠다.

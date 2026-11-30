@@ -5,6 +5,7 @@ import bluehour.model.GameEvent;
 import bluehour.model.Script;
 import bluehour.model.World;
 import bluehour.ui.Clue;
+import bluehour.ui.Pause;
 import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -44,6 +45,8 @@ public class GamePanel extends JPanel {
     // 엔딩 이벤트가 오면 실행할 일. GamePanel은 엔딩 화면을 몰라서
     // GameWindow가 생성자로 넘겨준다. Runnable은 run() 하나짜리 인터페이스
     private final Runnable onEnding;
+    // ESC로 띄우는 일시정지 화면(민지). 창 크기를 알아야 만들 수 있어서 GameWindow가 만들어 넘긴다
+    private final Pause pause;
     // #endregion
 
     // #region 여기서 만드는 부품
@@ -62,12 +65,20 @@ public class GamePanel extends JPanel {
 
     /**
      * 키 입력, 포커스, 타이머를 연결한다. 루프는 start()에서 시작한다.
-     * 엔딩 때 할 일(onEnding)은 창이 넘겨준다
+     * 일시정지 화면(pause)과 엔딩 때 할 일(onEnding)은 창이 넘겨준다
      */
-    public GamePanel(World world, Script script, Runnable onEnding) {
+    public GamePanel(World world, Script script, Pause pause, Runnable onEnding) {
         this.world = world;
         this.script = script;
         this.onEnding = onEnding;
+        this.pause = pause;
+
+        // 일시정지 화면을 카드가 아니라 이 패널의 자식으로 얹는다. 카드로 넣으면 게임 화면이 가려지지만,
+        // 자식이면 멈춘 게임 그림 위에 반투명 막이 깔린다. Pause가 setBounds로 자리를 잡아서 레이아웃은 끈다
+        setLayout(null);
+        add(pause);
+        pause.setVisible(false); // 처음엔 숨김. ESC로 보인다
+
         setFocusable(true); // 키를 받으려면 포커스를 가질 수 있어야 한다
         enableInputMethods(false); // 한글 입력기를 꺼서 한/영 상태와 상관없이 원래 키 코드가 오게 한다
 
@@ -77,6 +88,12 @@ public class GamePanel extends JPanel {
                 new KeyAdapter() {
                     @Override
                     public void keyPressed(KeyEvent e) {
+                        // ESC는 이동 키가 아니라 루프를 멈추는 키라 InputState에 기록하지 않는다
+                        // (일시정지는 게임 로직이 아니라 화면·루프 일이라 World는 모른다)
+                        if (e.getKeyCode() == KeyEvent.VK_ESCAPE) {
+                            togglePause();
+                            return; // 여기서 끝. 아래 기록은 하지 않는다
+                        }
                         input.setKey(e.getKeyCode(), true);
                     }
 
@@ -104,6 +121,32 @@ public class GamePanel extends JPanel {
         lastTime = System.nanoTime(); // 첫 프레임 dt의 기준점
         timer.start();
         requestFocusInWindow();
+    }
+
+    /** 루프를 멈추고 일시정지 화면을 띄운다. ESC를 누르면 부른다 */
+    public void pauseGame() {
+        timer.stop(); // 엔딩 때와 같이 루프만 멈춘다. World 상태는 그대로 남는다
+        input.clear(); // 누르던 키를 다 뗀 것으로. 안 하면 이어 할 때 혼자 걸어간다
+        pause.setVisible(true);
+    }
+
+    /**
+     * 일시정지 화면을 숨기고 루프를 다시 켠다. ESC를 한 번 더 누르거나 RESUME 버튼(창이 연결)이 부른다.
+     * start()가 시간 기준(lastTime)을 다시 재서, 멈춰 있던 시간만큼 한 번에 움직이지 않는다
+     */
+    public void resumeGame() {
+        pause.setVisible(false);
+        start();
+    }
+
+    // ESC 하나로 멈추기와 이어 하기를 오간다. 따로 boolean을 두지 않고
+    // 일시정지 화면이 보이는지로 판단해서 화면과 상태가 어긋날 일이 없다
+    private void togglePause() {
+        if (pause.isVisible()) {
+            resumeGame();
+        } else {
+            pauseGame();
+        }
     }
 
     // 한 프레임: 흐른 시간 계산 -> 로직 갱신 -> 이벤트 처리 -> 다시 그리기 요청
