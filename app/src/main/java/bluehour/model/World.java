@@ -18,21 +18,27 @@ public class World {
 
     // 층 맵 파일 경로. 배열 순서가 곧 진행 순서다 (엘리베이터를 탈 때마다 다음 칸으로).
     // 층을 추가하면 가는 순서대로 여기에 넣는다
-    private static final String[] FLOOR_PATHS = {"/maps/8f.txt", "/maps/3f.txt", "/maps/b1.txt"};
+    private static final String[] FLOOR_PATHS = {
+        "/maps/1f.txt", "/maps/8f.txt", "/maps/3f.txt", "/maps/b1.txt"
+    };
     // 층별 단서 ID 표. CLUE_IDS[층 번호][칸 숫자 - 1]로 꺼낸다 (칸 숫자는 1부터, 배열은 0부터).
     // 줄 순서는 FLOOR_PATHS와 같다. 줄마다 길이가 달라도 된다(3층은 단서 두 개).
     // 코드에는 ID만 쓰고 문장은 대본 리소스에 있다 (design.md 2번 원칙 4)
     private static final String[][] CLUE_IDS = {
+        {"N_PROLOGUE_REQUEST"}, // 1층
         {"N_8F_NOTE", "N_8F_GUARD_LOG", "N_8F_TERMINAL"}, // 8층
         {"N_3F_BOARD", "N_3F_MANUAL"}, // 3층 (단서 두 개)
         {"N_B1_ORDER", "N_B1_INCIDENT", "N_B1_DRIVE"}, // 지하
     };
+
+    // 디버그용 시작 층 (0 = 1층, 1 = 8층, 2 = 3층, 3 = 지하). 녹화 전에 꼭 0으로 돌린다
+    private static final int DEBUG_START_FLOOR = 0;
     // #endregion
 
     // #region 게임 상태
-    // 층 전부(0 = 8층, 1 = 3층, 2 = 지하). 처음에 다 읽어 두고, 배열 자체는 바뀌지 않아서 final
+    // 층 전부(0 = 1층, 1 = 8층, 2 = 3층, 3 = 지하). 처음에 다 읽어 두고, 배열 자체는 바뀌지 않아서 final
     private final Floor[] floors;
-    // 지금 있는 층이 floors의 몇 번째인지 (처음 0 = 8층). 엘리베이터를 타면 1씩 늘어난다
+    // 지금 있는 층이 floors의 몇 번째인지 (처음 0 = 1층). 엘리베이터를 타면 1씩 늘어난다
     private int floorIndex;
     // final이 아닌 이유: 층을 옮길 때 새 층의 시작 칸에 플레이어를 새로 세운다
     private Player player;
@@ -48,7 +54,7 @@ public class World {
     // #endregion
 
     /**
-     * 층 맵 파일을 전부 읽어 두고, 첫 층(8층) 시작 칸 한가운데에 플레이어를 세운다.
+     * 층 맵 파일을 전부 읽어 두고, 첫 층(1층) 시작 칸 한가운데에 플레이어를 세운다.
      * 처음에 다 읽는 이유: 게임 중에는 파일을 안 읽어서 엘리베이터를 탈 때 끊기지 않는다.
      * throws IOException: 맵 파일이 없으면 여기서 잡지 않고 main까지 올려 시작할 때 바로 멈춘다
      */
@@ -57,7 +63,9 @@ public class World {
         for (int i = 0; i < FLOOR_PATHS.length; i++) {
             floors[i] = Floor.load(FLOOR_PATHS[i]);
         }
-        // floorIndex가 아직 0이라 첫 층(8층) 시작 칸에 선다
+        // 특정 층에서 바로 시작하려면 위 DEBUG_START_FLOOR만 바꾼다
+        floorIndex = DEBUG_START_FLOOR;
+        // floorIndex 층(보통 0 = 1층)의 시작 칸에 선다
         placePlayerAtStart();
     }
 
