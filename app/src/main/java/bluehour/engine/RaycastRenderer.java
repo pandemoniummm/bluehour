@@ -16,12 +16,13 @@ import java.awt.image.BufferedImage;
  *   [3] DDA 준비: 출발 칸(mapX/Y), 경계선 사이 간격(deltaDist), 어느 쪽으로 가나(step),
  *       첫 경계선까지 남은 길이(sideDist)<br>
  *   [4] DDA: 더 가까운 경계선부터 한 칸씩 넘으며 벽 칸을 찾는다<br>
- *   [5] 벽 그리기: 벽까지 수직 거리 → 벽 높이(화면 높이 × 배율 / 거리) → 거리에 따라 어둡게 → 세로선 한 줄 칠하기
- *
+ *   [5] 벽 그리기: 벽까지 수직 거리 → 면 안 가로 위치(wallX) → 벽 높이(화면 높이 × 배율 / 거리)
+ *       → 거리에 따라 어둡게 → 세로선 한 줄 칠하기 → 걸레받이·몰딩·단서 게시물·문짝 덧칠하기
+ * <p>
  * [2]~[5]는 세로줄(RENDER_WIDTH개)마다 반복한다. 플레이어는 움직이지 않고 계산만 한다.
- *
+ * <p>
  * 참고: Lode Vandevenne의 레이캐스팅 튜토리얼 https://lodev.org/cgtutor/raycasting.html
- *      (DDA 방법과 변수 이름 deltaDist, sideDist, perpWallDist를 여기서 따왔다)
+ *      (DDA 방법과 변수 이름 deltaDist, sideDist, perpWallDist, wallX를 여기서 따왔다)
  *      docs/dev/study.md 3번, claude-samples/explainer/raycast-dda.html (브라우저로 열어 한 걸음씩 볼 수 있다)
  */
 public class RaycastRenderer {
@@ -54,6 +55,17 @@ public class RaycastRenderer {
     private static final double POSTER_BOTTOM = 0.60;
     // #endregion
 
+    // #region 문짝 (문, 잠긴 문, 엘리베이터)
+    // 문 칸 면 가운데에 바닥까지 닿는 문짝을 그린다. 비율 기준은 단서 게시물과 같다
+    private static final double DOOR_LEFT = 0.15;
+    private static final double DOOR_RIGHT = 0.85;
+    private static final double DOOR_TOP = 0.35; // 눈높이(0.5)보다 조금 위
+    private static final double DOOR_FRAME = 0.03; // 문틀 두께. 문짝 바깥에 이만큼 어두운 테를 두른다
+    // 엘리베이터 가운데 틈: 면 가운데(0.5)에서 양옆으로 이만큼을 어둡게 칠해 문 두 짝으로 보이게 한다
+    private static final double ELEVATOR_SEAM_X = 0.5;
+    private static final double ELEVATOR_SEAM_HALF_WIDTH = 0.01;
+    // #endregion
+
     // #region 색
     // 화면 색 (헥스코드: 디자인 툴에서 그대로 복사해 #만 0x로 바꾼다)
     private static final Color CEILING_COLOR = new Color(0x3A404D); // 푸른 회색 (벽보다 조금 어둡게, 바닥보다 밝게)
@@ -70,6 +82,8 @@ public class RaycastRenderer {
     private static final Color DOOR_DARK_COLOR = new Color(0x523D29); // 가로선 문 (어두움)
     private static final Color ELEVATOR_COLOR = new Color(0x9C8A4E); // 세로선 엘리베이터 (밝음)
     private static final Color ELEVATOR_DARK_COLOR = new Color(0x685C34); // 가로선 엘리베이터 (어두움)
+    private static final Color DOOR_FRAME_COLOR = new Color(0x26292F); // 문틀 (걸레받이보다 조금 어둡게)
+    private static final Color ELEVATOR_SEAM_COLOR = new Color(0x2E2818); // 엘리베이터 문 사이 틈
     // 교수님은 바랜 흰색: 사람 느낌을 내고, 파랑(배경 톤)·빨강(위험 표시)과 겹치지 않게
     private static final Color PROFESSOR_COLOR = new Color(0xD8D2C4); // 세로선 교수님 (밝음)
     private static final Color PROFESSOR_DARK_COLOR = new Color(0x908C82); // 가로선 교수님 (어두움)
@@ -257,6 +271,27 @@ public class RaycastRenderer {
                 g.setColor(darken(hitVerticalLine ? CLUE_COLOR : CLUE_DARK_COLOR, light));
                 g.fillRect(x, posterTop, 1, posterHeight);
             }
+
+            // 문짝 (문, 잠긴 문, 엘리베이터): 칸 면 가운데에 바닥까지 닿는 문을 덮어 칠한다.
+            // 바깥 어두운 문틀을 먼저 칠하고 그 안에 문짝을 칠한다 (나중에 칠한 게 위에 보인다)
+            Color doorColor = doorColor(floor, mapX, mapY, hitVerticalLine);
+            if (doorColor != null) {
+                int doorBottom = drawStart + lineHeight; // 바닥까지. 걸레받이도 덮는다
+                if (wallX >= DOOR_LEFT - DOOR_FRAME && wallX <= DOOR_RIGHT + DOOR_FRAME) {
+                    int frameTop = drawStart + (int) (lineHeight * (DOOR_TOP - DOOR_FRAME));
+                    g.setColor(darken(DOOR_FRAME_COLOR, light));
+                    g.fillRect(x, frameTop, 1, doorBottom - frameTop);
+                }
+                if (wallX >= DOOR_LEFT && wallX <= DOOR_RIGHT) {
+                    int doorTop = drawStart + (int) (lineHeight * DOOR_TOP);
+                    // 엘리베이터는 가운데 줄을 어둡게 칠해 문 두 짝 사이 틈을 낸다
+                    boolean seam =
+                            floor.isElevator(mapX, mapY)
+                                    && Math.abs(wallX - ELEVATOR_SEAM_X) < ELEVATOR_SEAM_HALF_WIDTH;
+                    g.setColor(darken(seam ? ELEVATOR_SEAM_COLOR : doorColor, light));
+                    g.fillRect(x, doorTop, 1, doorBottom - doorTop);
+                }
+            }
         }
 
         // 직접 빌린 그래픽 컨텍스트라 직접 반납한다
@@ -266,23 +301,32 @@ public class RaycastRenderer {
     }
 
     // 광선이 멈춘 칸(x, y)의 종류와 맞은 면에 따라 칠할 색을 고른다.
-    // 닫힌 문은 갈색, 엘리베이터는 놋쇠색, 나머지는 회색 벽으로 칠해 멀리서도 구분되게 한다.
+    // 교수님은 흰색, 카드키는 주황, 나머지는 회색 벽으로 칠해 멀리서도 구분되게 한다.
+    // 문·엘리베이터·단서 칸은 여기서 보통 벽 색으로 칠하고, 문짝과 게시물은 render()가 위에 덧칠한다.
     // 세로선 면은 밝게, 가로선 면은 어둡게 칠해 모서리가 보이게 한다 (입체감).
     // 색을 돌려주기만 하고 칠하기는 render()가 한다. 칸 종류가 늘면 여기에 else if만 더한다.
     // x, y는 맵 칸 좌표다 (render()의 화면 세로줄 x와는 다른 값)
     private Color wallColor(Floor floor, int x, int y, boolean hitVerticalLine) {
-        if (floor.isDoor(x, y)) {
-            return hitVerticalLine ? DOOR_COLOR : DOOR_DARK_COLOR;
-        } else if (floor.isElevator(x, y)) {
-            return hitVerticalLine ? ELEVATOR_COLOR : ELEVATOR_DARK_COLOR;
-        } else if (floor.isProfessor(x, y)) {
+        if (floor.isProfessor(x, y)) {
             return hitVerticalLine ? PROFESSOR_COLOR : PROFESSOR_DARK_COLOR;
         } else if (floor.isKeycard(x, y)) {
             return hitVerticalLine ? KEYCARD_COLOR : KEYCARD_DARK_COLOR;
-        } else if (floor.isLockedDoor(x, y)) {
-            return hitVerticalLine ? LOCKED_DOOR_COLOR : LOCKED_DOOR_DARK_COLOR;
         } else {
             return hitVerticalLine ? WALL_COLOR : WALL_DARK_COLOR;
+        }
+    }
+
+    // 문짝을 그릴 칸이면 문짝 색을, 아니면 null(없음)을 돌려준다. 고르는 방식은 wallColor()와 같다.
+    // 닫힌 문은 갈색, 잠긴 문은 회보라, 엘리베이터는 놋쇠색
+    private Color doorColor(Floor floor, int x, int y, boolean hitVerticalLine) {
+        if (floor.isDoor(x, y)) {
+            return hitVerticalLine ? DOOR_COLOR : DOOR_DARK_COLOR;
+        } else if (floor.isLockedDoor(x, y)) {
+            return hitVerticalLine ? LOCKED_DOOR_COLOR : LOCKED_DOOR_DARK_COLOR;
+        } else if (floor.isElevator(x, y)) {
+            return hitVerticalLine ? ELEVATOR_COLOR : ELEVATOR_DARK_COLOR;
+        } else {
+            return null;
         }
     }
 
