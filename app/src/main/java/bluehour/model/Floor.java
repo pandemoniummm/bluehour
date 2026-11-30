@@ -130,6 +130,13 @@ public class Floor {
         }
     }
 
+    // (x, y) 칸이 앞에서 E로 상호작용할 수 있는 칸인지 (문, 엘리베이터, 교수님, 단서).
+    // World가 "E 키로 상호작용" 안내를 띄울지 정할 때 쓴다.
+    // E로 쓰는 칸 종류를 추가하면(카드키, 잠긴 문) 여기에도 더한다. 그러면 안내도 따라온다
+    public boolean isInteractable(int x, int y) {
+        return isDoor(x, y) || isElevator(x, y) || isProfessor(x, y) || isClue(x, y);
+    }
+
     // (x, y) 칸이 닫힌 문인지. 렌더러가 문 색을 고르고, World가 E로 열 문을 찾을 때 쓴다.
     // 맵 밖은 문이 아니다
     public boolean isDoor(int x, int y) {

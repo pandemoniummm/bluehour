@@ -29,8 +29,9 @@ public class GamePanel extends JPanel {
     // System.nanoTime()의 나노초를 초로 바꾸는 값. .0이 있어야 정수 나눗셈(소수점 버림)이 안 된다
     private static final double NANOS_PER_SECOND = 1_000_000_000.0;
 
-    // 닫기 안내 문장의 대본 ID. 안내 문구도 코드에 쓰지 않고 대본에서 읽는다
-    private static final String CLOSE_HINT_ID = "U_CLOSE_HINT";
+    // 화면 안내 문장의 대본 ID. 안내 문구도 코드에 쓰지 않고 대본에서 읽는다
+    private static final String CLOSE_HINT_ID = "U_CLOSE_HINT"; // 단서 팝업 닫기
+    private static final String INTERACT_HINT_ID = "U_INTERACT_HINT"; // 상호작용할 칸 앞
     // #endregion
 
     // #region 생성자로 받는 것
@@ -166,6 +167,10 @@ public class GamePanel extends JPanel {
                     clueId,
                     script.get(clueId),
                     script.get(CLOSE_HINT_ID));
+        } else if (world.canInteract()) {
+            // 단서가 안 열렸고 앞에 E로 쓸 칸이 있으면 안내를 띄운다. World는 판정만, 그리기는 Clue.
+            // else if인 이유: 단서를 보는 동안에도 단서 칸을 바라보고 있어서, 따로 if면 팝업 위에 겹친다
+            clue.paintPrompt((Graphics2D) g, getWidth(), getHeight(), script.get(INTERACT_HINT_ID));
         }
     }
 }

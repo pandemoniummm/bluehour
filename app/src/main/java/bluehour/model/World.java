@@ -125,11 +125,10 @@ public class World {
     // 단서 보기, 나중에 카드키 줍기)을 여기 모은다
     private void interact() {
         Floor floor = getFloor(); // 지금 있는 층
+        // 앞 칸을 한 번 계산해 받아 둔다 (아래 줄마다 frontX()를 다시 부르지 않게)
+        int frontX = frontX();
+        int frontY = frontY();
 
-        // dir은 길이가 1인 바라보는 방향이라 내 위치에 더하면 한 칸 앞이 된다.
-        // (int)로 소수점을 버려 칸 번호로 바꾼다 (15.7 -> 15번 칸)
-        int frontX = (int) (player.getPosX() + player.getDirX());
-        int frontY = (int) (player.getPosY() + player.getDirY());
         // openDoor는 package-private라 같은 model 패키지인 World에서만 부를 수 있다
         if (floor.isDoor(frontX, frontY)) {
             floor.openDoor(frontX, frontY);
@@ -142,6 +141,25 @@ public class World {
         } else if (floor.isClue(frontX, frontY)) {
             openClue(floor.getClueNumber(frontX, frontY));
         }
+    }
+
+    // 앞 칸이 E로 상호작용할 수 있는 칸인지. 화면이 "E 키로 상호작용" 안내를 띄울지 정할 때 읽기만 한다.
+    // 어떤 칸이 해당하는지는 Floor.isInteractable이 정한다
+    public boolean canInteract() {
+        return getFloor().isInteractable(frontX(), frontY());
+    }
+
+    // 바라보는 방향으로 한 칸 앞의 칸 번호. interact와 canInteract가 같이 쓴다.
+    // dir은 길이가 1인 바라보는 방향이라 내 위치에 더하면 한 칸 앞이 된다.
+    // (int)로 소수점을 버려 칸 번호로 바꾼다 (15.7 -> 15번 칸).
+    // 필드가 아니라 메서드인 이유: 필드는 World를 만들 때 한 번만 계산해서(그때 player는 아직 null)
+    // 걷고 돌아도 처음 값에 멈춘다. 메서드는 부를 때마다 지금 위치로 다시 계산한다
+    private int frontX() {
+        return (int) (player.getPosX() + player.getDirX());
+    }
+
+    private int frontY() {
+        return (int) (player.getPosY() + player.getDirY());
     }
 
     // 엘리베이터를 타면 다음 층으로 바꾼다. 마지막 층(지하)이면 아무것도 안 한다

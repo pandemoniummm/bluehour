@@ -59,6 +59,8 @@ public class Clue {
     private static final int LINE_HEIGHT = 46; // 줄 간격
     // 단서 아래쪽 끝 ~ 닫기 안내 글자 바닥선 사이. 칠판 틀·그림자보다 아래에 오도록 넉넉히
     private static final int HINT_GAP = 44;
+    // 화면 아래 끝 ~ "E 키로 상호작용" 안내 글자 바닥선 (paintPrompt)
+    private static final int PROMPT_BOTTOM_GAP = 60;
     private static final int FONT_SIZE = 30;
     private static final int FRAME_SIZE = 14; // 칠판 나무 틀 / 단말기 테두리 두께
     private static final int EDGE_STEP = 8; // 찢어진 가장자리 점 간격
@@ -267,6 +269,21 @@ public class Clue {
             g.setFont(HINT_FONT);
             g.drawString(hint, boxX, boxY + boxHeight + HINT_GAP); // 상자 왼쪽 끝에 맞춘다
         }
+    }
+
+    // 화면 아래 가운데에 짧은 조작 안내 한 줄을 그린다 ("E 키로 상호작용").
+    // 닫기 안내와 같은 글꼴·색을 다시 쓴다. 문장은 부르는 쪽(GamePanel)이 대본에서 꺼내 넘긴다.
+    // 단서와 상관없는 안내지만 글꼴이 여기 있어서 같이 둔다 (나중에 화면 덮개를 쪼갤 때 뗀다)
+    public void paintPrompt(Graphics2D g, int width, int height, String text) {
+        // paint를 거치지 않고 따로 불리니 여기서도 글자를 부드럽게 켠다
+        g.setRenderingHint(
+                RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g.setFont(HINT_FONT);
+        g.setColor(HINT_COLOR);
+        // 가운데 = (화면 폭 - 글자 폭) / 2. 글꼴을 먼저 정해야 그 글꼴 기준으로 잰다
+        int x = (width - g.getFontMetrics().stringWidth(text)) / 2;
+        int y = height - PROMPT_BOTTOM_GAP;
+        g.drawString(text, x, y);
     }
 
     // 찢어진 종이: 그림자 -> 바랜 종이색 -> 접힌 자국 -> 윤곽
