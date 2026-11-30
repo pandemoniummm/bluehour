@@ -40,10 +40,10 @@ public class RaycastRenderer {
 
     // #region 색
     // 화면 색 (헥스코드: 디자인 툴에서 그대로 복사해 #만 0x로 바꾼다)
-    private static final Color CEILING_COLOR = new Color(0x1A1E2A); // 어두운 남색
-    private static final Color FLOOR_COLOR = new Color(0x282828); // 어두운 회색
-    private static final Color WALL_COLOR = new Color(0x8A8F99); // 세로선 벽 (밝음)
-    private static final Color WALL_DARK_COLOR = new Color(0x5C616B); // 가로선 벽 (어두움)
+    private static final Color CEILING_COLOR = new Color(0x3A404D); // 푸른 회색 (벽보다 조금 어둡게, 바닥보다 밝게)
+    private static final Color FLOOR_COLOR = new Color(0x23262D); // 푸른 기 도는 짙은 회색
+    private static final Color WALL_COLOR = new Color(0x7C8493); // 세로선 벽 (밝음)
+    private static final Color WALL_DARK_COLOR = new Color(0x535A68); // 가로선 벽 (어두움)
     private static final Color DOOR_COLOR = new Color(0x7A5C3E); // 세로선 문 (밝음)
     private static final Color DOOR_DARK_COLOR = new Color(0x523D29); // 가로선 문 (어두움)
     private static final Color ELEVATOR_COLOR = new Color(0x9C8A4E); // 세로선 엘리베이터 (밝음)
