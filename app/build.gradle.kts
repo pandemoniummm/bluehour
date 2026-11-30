@@ -43,11 +43,6 @@ tasks.withType<JavaCompile>().configureEach {
 tasks.named<Test>("test") {
     // Use JUnit Platform for unit tests.
     useJUnitPlatform()
-
-    // Gradle 9는 test 폴더에 파일이 있는데 JUnit 테스트(@Test)가 0개면 설정 실수로 보고 실패시킨다.
-    // 지금 test 폴더에는 개발용 미리보기(ui/UiPreview)만 있어서 실패하지 않게 끈다.
-    // TODO: JUnit 테스트가 실제로 생기면 이 줄을 지워 원래대로 돌린다 (테스트를 못 찾는 설정 실수를 잡아 주는 검사라서)
-    failOnNoDiscoveredTests = false
 }
 
 spotless {
