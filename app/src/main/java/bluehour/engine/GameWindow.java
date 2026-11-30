@@ -40,6 +40,9 @@ public class GameWindow extends JFrame {
 
     // startGame()에서 루프를 켜기 위해 저장 (add(new GamePanel())로 바로 넘기면 다시 꺼낼 수 없다)
     private final GamePanel panel;
+    // 설정의 BACK이 돌아갈 카드 이름. 설정을 열 때 openSettings가 정한다 (처음엔 메뉴).
+    // CardLayout이 화면을 글자 이름으로 부르니 이름을 그대로 저장한다. 값은 카드 이름 상수만 넣는다
+    private String settingsBackCard = MENU_CARD;
 
     // #endregion
 
@@ -94,20 +97,28 @@ public class GameWindow extends JFrame {
 
         // 버튼 연결. ActionListener는 메서드가 하나라 람다로 짧게 쓴다
         menu.getStartButton().addActionListener(e -> startGame());
-        menu.getSettingsButton().addActionListener(e -> cards.show(root, SETTINGS_CARD));
+        menu.getSettingsButton().addActionListener(e -> openSettings(MENU_CARD));
         menu.getExitButton().addActionListener(e -> cards.show(root, EXIT_CARD));
 
         // 종료 확인 화면의 Yes: 바로 끈다. 실수로 눌러도 한 번 더 묻는 단계가 이 화면이다
         exit.getYesButton().addActionListener(e -> System.exit(0)); // 0 = 정상 종료
 
-        // 메뉴로 돌아가는 버튼들
-        // TODO: 일시정지 SETTINGS를 연결하면, 거기서 연 설정의 BACK은 메뉴가 아니라 일시정지로 돌아가게
-        //  (종료 확인은 일시정지용 화면을 따로 만들어 해결함. 아래 exitToMenu)
+        // 돌아가는 버튼들
         exit.getNoButton().addActionListener(e -> cards.show(root, MENU_CARD));
-        settings.getBackButton().addActionListener(e -> cards.show(root, MENU_CARD));
+        // 설정의 BACK: 설정을 연 곳(메뉴 또는 일시정지)으로 돌아간다. 설정은 하나만 둔다
+        // (둘로 나누면 메뉴와 일시정지에서 바꾼 음량·감도 값이 따로 논다)
+        settings.getBackButton()
+                .addActionListener(
+                        e -> {
+                            cards.show(root, settingsBackCard);
+                            // 게임으로 돌아갈 때 ESC가 먹게 포커스를 가져온다. 메뉴로 갈 때는 아무 일 없음
+                            panel.requestFocusInWindow();
+                        });
 
         // 일시정지 화면 버튼. 멈추고 다시 켜는 일은 GamePanel이 하고, 창은 버튼만 이어 준다
         pause.getResumeButton().addActionListener(e -> panel.resumeGame());
+        // 게임 카드로 돌아오면 일시정지 화면이 그대로 보여서, BACK이 일시정지로 돌아온 것처럼 보인다
+        pause.getSettingsButton().addActionListener(e -> openSettings(GAME_CARD));
         // EXIT: 메인메뉴로 나갈지 묻는다. 게임은 일시정지 때 이미 멈춰 있어서 따로 멈추지 않는다
         pause.getExitButton().addActionListener(e -> cards.show(root, EXIT_TO_MENU_CARD));
         // 할 일이 둘 이상이면 람다 몸통을 중괄호로 감싼다
@@ -136,5 +147,11 @@ public class GameWindow extends JFrame {
     private void startGame() {
         cards.show(root, GAME_CARD);
         panel.start();
+    }
+
+    // 설정을 열고, BACK이 돌아갈 카드(backCard)를 기억한다. 메뉴와 일시정지의 SETTINGS가 같이 쓴다
+    private void openSettings(String backCard) {
+        settingsBackCard = backCard; // 어디서 열었는지 기억
+        cards.show(root, SETTINGS_CARD);
     }
 }
