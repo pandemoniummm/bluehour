@@ -7,7 +7,10 @@ package bluehour.model;
 public class Player {
     // #region 상수
     // 속도를 초 단위로 두고 이동량을 속도 × dt로 계산해서, 컴퓨터 속도(FPS)와 상관없이 같은 속도로 걷는다
-    private static final double MOVE_SPEED = 3.0; // 초당 칸
+    private static final double MOVE_SPEED = 4.3; // 초당 칸
+    // 대각선 화살표 길이. 앞+옆 길이를 더하면 길이는 루트2가 되므로 이걸로 나눠 1로 맞춘다.
+    // W+A처럼 대각선으로 갈 때 빨라지지 않게 move에서 쓴다
+    private static final double DIAGONAL = Math.sqrt(2);
 
     // 방향 길이 1에 평면 반쪽 길이 0.66 -> 한쪽 약 33도, 합쳐서 시야각 약 66도
     private static final double FOV_PLANE = 0.66; // 카메라 평면 길이
@@ -73,11 +76,16 @@ public class Player {
      * dt: 지난 프레임부터 흐른 시간(초)
      */
     public void move(double forward, double strafe, double dt, Floor floor) {
+        // 앞뒤(W/S)와 좌우(A/D)가 동시에 눌린 경우 루트2로 나눈다. (이동속도 보정)
+        if (forward != 0 && strafe != 0) {
+            forward /= DIAGONAL;
+            strafe /= DIAGONAL;
+        }
         // step: 한 프레임에 갈 거리
         double step = MOVE_SPEED * dt;
         // 앞쪽 화살표 = (dirX, dirY), 오른쪽 화살표 = (-dirY, dirX)
         // 오른쪽 화살표는 방향을 오른쪽으로 90도 돌린 것 (x·y를 맞바꾸고 한쪽 부호를 뒤집음). 예: 위(0,-1) → 오른쪽(1,0)
-        // 두 화살표에 입력을 곱해 더한다. W+D를 같이 누르면 대각선 (약 1.41배 빠름, 필요하면 나중에 보정)
+        // 두 화살표에 입력을 곱해 더한다. 앞뒤/좌우를 같이 누른 경우는 위에서 길이를 1로 맞췄다
         double dx = (dirX * forward + (-dirY) * strafe) * step;
         double dy = (dirY * forward + dirX * strafe) * step;
 
