@@ -5,6 +5,7 @@ import bluehour.model.World;
 import bluehour.ui.EndingScreen;
 import bluehour.ui.Exit;
 import bluehour.ui.Menu;
+import bluehour.ui.Pause;
 import bluehour.ui.Settings;
 import java.awt.CardLayout;
 import java.awt.Dimension;
@@ -28,6 +29,7 @@ public class GameWindow extends JFrame {
     private static final String SETTINGS_CARD = "settings";
     private static final String EXIT_CARD = "exit";
     private static final String ENDING_CARD = "ending";
+    private static final String EXIT_TO_MENU_CARD = "exitToMenu";
     // #endregion
 
     // #region 화면 전환
@@ -38,6 +40,9 @@ public class GameWindow extends JFrame {
 
     // startGame()에서 루프를 켜기 위해 저장 (add(new GamePanel())로 바로 넘기면 다시 꺼낼 수 없다)
     private final GamePanel panel;
+    // 설정의 BACK이 돌아갈 카드 이름. 설정을 열 때 openSettings가 정한다 (처음엔 메뉴).
+    // CardLayout이 화면을 글자 이름으로 부르니 이름을 그대로 저장한다. 값은 카드 이름 상수만 넣는다
+    private String settingsBackCard = MENU_CARD;
 
     // #endregion
 
@@ -53,8 +58,12 @@ public class GameWindow extends JFrame {
         // (감도·볼륨 값을 게임에 넘길 때 settings를 필드로 올린다)
         Menu menu = new Menu(WINDOW_WIDTH, WINDOW_HEIGHT);
         Settings settings = new Settings(WINDOW_WIDTH, WINDOW_HEIGHT);
-        // 종료 확인 화면(민지). 세 번째 인자는 띄울 문구. 일시정지의 EXIT는 TO_MAIN_MENU_MESSAGE로 따로 만든다
+        // 종료 확인 화면(민지). 세 번째 인자는 띄울 문구
         Exit exit = new Exit(WINDOW_WIDTH, WINDOW_HEIGHT, Exit.QUIT_GAME_MESSAGE);
+        // 일시정지 EXIT에서 여는 확인 화면. 종료 확인과 같은 화면에 문구만 다르다
+        // (따로 만들어서 No를 누르면 메뉴가 아니라 게임(일시정지)으로 돌아갈 수 있다)
+        Exit exitToMenu = new Exit(WINDOW_WIDTH, WINDOW_HEIGHT, Exit.TO_MAIN_MENU_MESSAGE);
+        Pause pause = new Pause(WINDOW_WIDTH, WINDOW_HEIGHT); // 일시정지 화면(민지). GamePanel 위에 얹는다
         EndingScreen ending = new EndingScreen(); // TODO: 임시 엔딩 화면. 민지 화면으로 바꿀 예정
 
         // 람다 안에서 cards, root를 사용하므로 둘을 먼저 만든 다음 panel을 만든다
@@ -64,15 +73,16 @@ public class GameWindow extends JFrame {
         root = new JPanel(cards);
 
         // 엔딩 때 할 일을 넘긴다.
-        // GamePanel 생성자의 두번째 인자가 Runnable이므로 람다가 Runnable이 되고
+        // GamePanel 생성자의 마지막 인자가 Runnable이므로 람다가 Runnable이 되고
         // cards.show()는 엔딩 이벤트가 왔을 때 onEnding.run()에서 실행된다
-        panel = new GamePanel(world, script, () -> cards.show(root, ENDING_CARD));
+        panel = new GamePanel(world, script, pause, () -> cards.show(root, ENDING_CARD));
 
         // 처음 넣은 카드가 처음에 보인다. 그래서 메뉴를 먼저
         root.add(menu, MENU_CARD);
         root.add(panel, GAME_CARD);
         root.add(settings, SETTINGS_CARD);
         root.add(exit, EXIT_CARD);
+        root.add(exitToMenu, EXIT_TO_MENU_CARD);
         root.add(ending, ENDING_CARD);
 
         // 창 안쪽을 정확히 1280×720으로 만든다. setSize(1280, 720)은 제목 표시줄과 테두리까지
@@ -87,17 +97,48 @@ public class GameWindow extends JFrame {
 
         // 버튼 연결. ActionListener는 메서드가 하나라 람다로 짧게 쓴다
         menu.getStartButton().addActionListener(e -> startGame());
-        menu.getSettingsButton().addActionListener(e -> cards.show(root, SETTINGS_CARD));
+        menu.getSettingsButton().addActionListener(e -> openSettings(MENU_CARD));
         menu.getExitButton().addActionListener(e -> cards.show(root, EXIT_CARD));
 
         // 종료 확인 화면의 Yes: 바로 끈다. 실수로 눌러도 한 번 더 묻는 단계가 이 화면이다
         exit.getYesButton().addActionListener(e -> System.exit(0)); // 0 = 정상 종료
 
-        // 메뉴로 돌아가는 버튼들
-        // TODO: 일시정지에서 열었을 때는 메뉴가 아니라 일시정지로 돌아가게 (ESC 일시정지 연결할 때)
-        //  Exit의 No, 설정의 BACK 둘 다 해당
+        // 돌아가는 버튼들
         exit.getNoButton().addActionListener(e -> cards.show(root, MENU_CARD));
-        settings.getBackButton().addActionListener(e -> cards.show(root, MENU_CARD));
+        // 설정의 BACK: 설정을 연 곳(메뉴 또는 일시정지)으로 돌아간다. 설정은 하나만 둔다
+        // (둘로 나누면 메뉴와 일시정지에서 바꾼 음량·감도 값이 따로 논다)
+        settings.getBackButton()
+                .addActionListener(
+                        e -> {
+                            cards.show(root, settingsBackCard);
+                            // 게임으로 돌아갈 때 ESC가 먹게 포커스를 가져온다. 메뉴로 갈 때는 아무 일 없음
+                            panel.requestFocusInWindow();
+                        });
+
+        // 일시정지 화면 버튼. 멈추고 다시 켜는 일은 GamePanel이 하고, 창은 버튼만 이어 준다
+        pause.getResumeButton().addActionListener(e -> panel.resumeGame());
+        // 게임 카드로 돌아오면 일시정지 화면이 그대로 보여서, BACK이 일시정지로 돌아온 것처럼 보인다
+        pause.getSettingsButton().addActionListener(e -> openSettings(GAME_CARD));
+        // EXIT: 메인메뉴로 나갈지 묻는다. 게임은 일시정지 때 이미 멈춰 있어서 따로 멈추지 않는다
+        pause.getExitButton().addActionListener(e -> cards.show(root, EXIT_TO_MENU_CARD));
+        // 할 일이 둘 이상이면 람다 몸통을 중괄호로 감싼다
+        exitToMenu
+                .getYesButton()
+                .addActionListener(
+                        e -> {
+                            // 다음에 START로 돌아왔을 때 일시정지 막이 남지 않게
+                            pause.setVisible(false);
+                            cards.show(root, MENU_CARD);
+                        });
+        exitToMenu
+                .getNoButton()
+                .addActionListener(
+                        e -> {
+                            // 게임(일시정지 화면)으로 돌아간다. 카드를 바꾸면 포커스가 방금 누른 버튼에 남아서
+                            // ESC가 게임에 안 가니 다시 가져온다
+                            cards.show(root, GAME_CARD);
+                            panel.requestFocusInWindow();
+                        });
     }
 
     // START 버튼이 부른다. 게임 카드로 바꾸고 루프를 켠다.
@@ -106,5 +147,11 @@ public class GameWindow extends JFrame {
     private void startGame() {
         cards.show(root, GAME_CARD);
         panel.start();
+    }
+
+    // 설정을 열고, BACK이 돌아갈 카드(backCard)를 기억한다. 메뉴와 일시정지의 SETTINGS가 같이 쓴다
+    private void openSettings(String backCard) {
+        settingsBackCard = backCard; // 어디서 열었는지 기억
+        cards.show(root, SETTINGS_CARD);
     }
 }
