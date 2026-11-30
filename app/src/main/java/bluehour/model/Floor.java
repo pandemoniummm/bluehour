@@ -10,8 +10,8 @@ import java.util.List;
 
 /**
  * 층 하나의 맵. 맵 파일을 읽어 2차원 배열로 저장하고, 칸이 무엇인지(벽, 문, 엘리베이터) 알려준다.
- * '#'은 벽, 'D'는 닫힌 문, '>'는 엘리베이터, 'X'는 교수님, '1'~'3'은 단서, 'S'는 시작 위치,
- * 나머지는 걸을 수 있는 칸.
+ * <p>'#'은 벽, 'D'는 닫힌 문, '>'는 엘리베이터, 'X'는 교수님, '1'~'3'은 단서, 'K'는 카드키,
+ * 'L'은 잠긴 문, 'S'는 시작 위치, 나머지는 걸을 수 있는 칸.
  */
 public class Floor {
     // #region 맵 글자
@@ -29,6 +29,10 @@ public class Floor {
     // 어떤 대본 ID인지는 World가 층별 표로 정한다. 엘리베이터처럼 막힌 칸이고 앞에서 E로 본다
     private static final char FIRST_CLUE = '1';
     private static final char LAST_CLUE = '3';
+    // 카드키. 엘리베이터처럼 막힌 칸으로 두고 다른 색으로 그린다. 앞에서 E로 주우면 빈 칸이 된다
+    private static final char KEYCARD = 'K';
+    // 잠긴 문. 카드키가 있어야 E로 열린다. 열면 빈 칸이 된다
+    private static final char LOCKED_DOOR = 'L';
     // #endregion
 
     // #region 맵 상태
@@ -135,7 +139,9 @@ public class Floor {
                     || isDoor(x, y)
                     || isElevator(x, y)
                     || isProfessor(x, y)
-                    || isClue(x, y);
+                    || isClue(x, y)
+                    || isKeycard(x, y)
+                    || isLockedDoor(x, y);
         }
     }
 
@@ -145,7 +151,12 @@ public class Floor {
      * E로 쓰는 칸 종류를 추가하면(카드키, 잠긴 문) 여기에도 더한다. 그러면 안내도 따라온다
      */
     public boolean isInteractable(int x, int y) {
-        return isDoor(x, y) || isElevator(x, y) || isProfessor(x, y) || isClue(x, y);
+        return isDoor(x, y)
+                || isElevator(x, y)
+                || isProfessor(x, y)
+                || isClue(x, y)
+                || isKeycard(x, y)
+                || isLockedDoor(x, y);
     }
 
     /**
@@ -182,10 +193,30 @@ public class Floor {
         return cells[y][x] - FIRST_CLUE + 1;
     }
 
+    /** (x, y) 칸이 카드키인지. 렌더러가 카드키 색을 고르고, World가 E로 주울 칸을 찾을 때 쓴다 */
+    public boolean isKeycard(int x, int y) {
+        return isCell(x, y, KEYCARD);
+    }
+
+    /** (x, y) 칸이 잠긴 문인지. 렌더러가 잠긴 문 색을 고르고, World가 카드키로 열 칸을 찾을 때 쓴다 */
+    public boolean isLockedDoor(int x, int y) {
+        return isCell(x, y, LOCKED_DOOR);
+    }
+
     // 문을 열면 그 칸을 빈 칸으로 바꾼다. 부르기 전에 isDoor로 확인한다.
     // 접근 지정자를 안 붙여서(package-private) 같은 model 패키지의 World만 부를 수 있다.
     // engine의 렌더러는 못 부르므로 "렌더러는 읽기만" 원칙을 컴파일러가 지켜 준다
     void openDoor(int x, int y) {
+        cells[y][x] = EMPTY;
+    }
+
+    // 카드키를 주우면 그 칸을 빈 칸으로 바꾼다. 부르기 전에 isKeycard로 확인한다 (openDoor와 같은 이유로 package-private)
+    void removeKeycard(int x, int y) {
+        cells[y][x] = EMPTY;
+    }
+
+    // 잠긴 문을 열면 그 칸을 빈 칸으로 바꾼다. 부르기 전에 isLockedDoor로 확인한다 (package-private)
+    void unlockDoor(int x, int y) {
         cells[y][x] = EMPTY;
     }
 }
