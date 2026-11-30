@@ -43,6 +43,7 @@ public class World {
     // 지금 보고 있는 단서 ID. 없으면 null(처음엔 자동으로 null).
     // null이 아니면 update가 이동을 막는다. 화면은 이걸 읽어 단서 상자를 그린다
     private String openClueId;
+    private int keycards; // 갖고 있는 카드키 수, 초기값 0, 잠긴 문을 열 때 하나씩 쓴다.
 
     // #endregion
 
@@ -95,8 +96,8 @@ public class World {
     }
 
     /**
-     * 한 프레임 진행. 게임 루프(GamePanel)가 매 프레임 부른다.
-     * 눌린 키를 방향 숫자(-1, 0, 1)로 바꿔 플레이어를 움직이고 돌린다.
+     * 한 프레임 진행. 게임 루프(GamePanel)가 매 프레임 부른다.<br>
+     * 눌린 키를 방향 숫자(-1, 0, 1)로 바꿔 플레이어를 움직이고 돌린다.<br>
      * E를 막 누른 프레임이면 interact()로 바로 앞 칸과 상호작용한다.
      */
     public void update(double dt, InputState input) {
@@ -133,7 +134,7 @@ public class World {
     }
 
     // E를 누른 순간 한 번 부른다. E로 하는 일(문 열기, 엘리베이터 타기, 교수님 찾기(엔딩),
-    // 단서 보기, 나중에 카드키 줍기)을 여기 모은다
+    // 단서 보기, 카드키 줍기, 잠긴 문 열기(카드키 한 장 씀))을 여기 모은다
     private void interact() {
         Floor floor = getFloor(); // 지금 있는 층
         // 앞 칸을 한 번 계산해 받아 둔다 (아래 줄마다 frontX()를 다시 부르지 않게)
@@ -151,18 +152,29 @@ public class World {
             addEvent(new Ending());
         } else if (floor.isClue(frontX, frontY)) {
             openClue(floor.getClueNumber(frontX, frontY));
+        } else if (floor.isKeycard(frontX, frontY)) {
+            floor.removeKeycard(frontX, frontY);
+            keycards++;
+        } else if (floor.isLockedDoor(frontX, frontY) && keycards > 0) {
+            floor.unlockDoor(frontX, frontY);
+            keycards--;
         }
     }
 
     /**
      * 앞 칸이 E로 상호작용할 수 있는 칸인지. 화면이 "E 키로 상호작용" 안내를 띄울지 정할 때 읽기만 한다.
-     * 어떤 칸이 해당하는지는 Floor.isInteractable이 정한다
+     * <p>어떤 칸이 해당하는지는 Floor.isInteractable이 정한다
      */
     public boolean canInteract() {
         return getFloor().isInteractable(frontX(), frontY());
     }
 
-    // 바라보는 방향으로 한 칸 앞의 칸 번호. interact와 canInteract가 같이 쓴다.
+    /** 앞이 잠긴 문인데 카드키가 없는지. 화면이 '카드키가 필요합니다'를 띄울지 정할 때 읽기만 한다. */
+    public boolean needsKeycard() {
+        return getFloor().isLockedDoor(frontX(), frontY()) && keycards == 0;
+    }
+
+    // 바라보는 방향으로 한 칸 앞의 칸 번호. interact, canInteract, needsKeycard가 같이 쓴다.
     // dir은 길이가 1인 바라보는 방향이라 내 위치에 더하면 한 칸 앞이 된다.
     // (int)로 소수점을 버려 칸 번호로 바꾼다 (15.7 -> 15번 칸).
     // 필드가 아니라 메서드인 이유: 필드는 World를 만들 때 한 번만 계산해서(그때 player는 아직 null)
