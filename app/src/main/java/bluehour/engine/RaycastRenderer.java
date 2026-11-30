@@ -37,7 +37,7 @@ public class RaycastRenderer {
     // 1.0 = 벽 높이가 화면 높이 ÷ 거리 그대로. 키울수록 층고가 높아 보인다 (넓은 방이 납작해 보이지 않게)
     private static final double WALL_HEIGHT_SCALE = 2.0;
     // 짧으면 먼 벽이 어둠에 묻혀 방 모양이 안 보이고, 길면 훤해서 무섭지 않다
-    private static final double FOG_DISTANCE = 12.0; // 이 거리(칸)쯤에서 가장 어두워진다
+    private static final double FOG_DISTANCE = 12.0; // 이 거리(칸)를 갈 때마다 밝기가 약 1/3로 준다
     private static final double MIN_BRIGHTNESS = 0.3; // 아무리 멀어도 이만큼은 보인다 (0이면 완전 검정)
     // 걸레받이: 벽 아래쪽 띠. 벽이 바닥에 닿은 선이 생겨서 벽이 떠 보이지 않는다
     private static final double BASEBOARD_RATIO = 0.06; // 벽 높이의 6%
@@ -260,11 +260,14 @@ public class RaycastRenderer {
         }
     }
 
-    // 거리(칸)에 따른 밝기 0~1. 거리 0이면 1(원래 색), FOG_DISTANCE로 갈수록 어두워지고
-    // MIN_BRIGHTNESS 밑으로는 안 내려간다. 벽과 바닥·천장이 이 메서드 하나를 같이 써서
-    // 안개 공식을 바꾸면 둘이 같이 바뀐다 (따로 쓰면 하나만 고쳤을 때 이음새가 생긴다)
+    // 거리(칸)에 따른 밝기 0~1. 거리 0이면 1(원래 색), 멀수록 계속 조금씩 어두워지며
+    // MIN_BRIGHTNESS에 가까워진다 (지수 안개). 예전 직선 공식 max(MIN, 1 - 거리/FOG)는
+    // 일정 거리부터 밝기가 똑같아져서, 바닥 먼 쪽이 검은 띠가 되고 먼 기둥이 떠 보였다.
+    // 벽과 바닥·천장이 이 메서드 하나를 같이 써서 안개 공식을 바꾸면 둘이 같이 바뀐다
+    // (따로 쓰면 하나만 고쳤을 때 이음새가 생긴다)
     private static double brightness(double distance) {
-        return Math.max(MIN_BRIGHTNESS, 1.0 - distance / FOG_DISTANCE);
+        // Math.exp(x)는 e^x. 거리가 FOG_DISTANCE만큼 늘 때마다 남은 밝기에 약 1/3(1/e)을 곱한다
+        return MIN_BRIGHTNESS + (1.0 - MIN_BRIGHTNESS) * Math.exp(-distance / FOG_DISTANCE);
     }
 
     // 색의 빨강·초록·파랑에 같은 비율(0~1)을 곱해 어둡게 한다
