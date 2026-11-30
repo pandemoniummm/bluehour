@@ -45,6 +45,15 @@ public class RaycastRenderer {
     private static final double MOLDING_RATIO = 0.03; // 벽 높이의 3%
     // #endregion
 
+    // #region 단서 게시물
+    // 단서 칸 면 위에 붙은 게시물 위치. 면을 0~1로 본 비율이다
+    // 가로: 면 왼쪽 0 ~ 오른쪽 1, 세로: 벽 위 끝 0 ~ 아래 끝 1
+    private static final double POSTER_LEFT = 0.25;
+    private static final double POSTER_RIGHT = 0.75;
+    private static final double POSTER_TOP = 0.30;
+    private static final double POSTER_BOTTOM = 0.60;
+    // #endregion
+
     // #region 색
     // 화면 색 (헥스코드: 디자인 툴에서 그대로 복사해 #만 0x로 바꾼다)
     private static final Color CEILING_COLOR = new Color(0x3A404D); // 푸른 회색 (벽보다 조금 어둡게, 바닥보다 밝게)
@@ -207,6 +216,17 @@ public class RaycastRenderer {
                 perpWallDist = sideDistY - deltaDistY;
             }
 
+            // 광선이 맞은 면 안의 가로 위치 (0~1). 텍스처를 입힐 때 쓰는 값이다 (Lode 튜토리얼의 wallX)
+            // 맞은 점 = 플레이어 위치 + 광선 방향 × 거리. 세로선에 맞았으면 면이 y 방향으로 뻗어서 y를,
+            // 가로선에 맞았으면 x를 본다
+            double wallX;
+            if (hitVerticalLine) {
+                wallX = posY + perpWallDist * rayDirY;
+            } else {
+                wallX = posX + perpWallDist * rayDirX;
+            }
+            wallX -= Math.floor(wallX); // 12.37 → 0.37. 칸 번호는 버리고 칸 안의 위치만 남긴다
+
             // 벽 높이 = 화면 높이 × 배율 ÷ 거리 (가까우면 크게, 멀면 작게). 화면 가운데를 기준으로 위아래 반씩.
             // 벽이 아주 가까우면 화면보다 커지지만 fillRect가 도화지 밖은 알아서 잘라 낸다
             int lineHeight = (int) (WALL_HEIGHT_SCALE * RENDER_HEIGHT / perpWallDist);
@@ -229,6 +249,14 @@ public class RaycastRenderer {
             int moldingHeight = (int) (lineHeight * MOLDING_RATIO);
             g.setColor(darken(hitVerticalLine ? MOLDING_COLOR : MOLDING_DARK_COLOR, light));
             g.fillRect(x, drawStart, 1, moldingHeight);
+
+            // 단서 게시물: 단서 칸이고 이 세로줄이 게시물 가로 범위 안이면 가운데 부분만 초록으로 덮어 칠한다
+            if (floor.isClue(mapX, mapY) && wallX >= POSTER_LEFT && wallX <= POSTER_RIGHT) {
+                int posterTop = drawStart + (int) (lineHeight * POSTER_TOP);
+                int posterHeight = (int) (lineHeight * (POSTER_BOTTOM - POSTER_TOP));
+                g.setColor(darken(hitVerticalLine ? CLUE_COLOR : CLUE_DARK_COLOR, light));
+                g.fillRect(x, posterTop, 1, posterHeight);
+            }
         }
 
         // 직접 빌린 그래픽 컨텍스트라 직접 반납한다
@@ -249,8 +277,6 @@ public class RaycastRenderer {
             return hitVerticalLine ? ELEVATOR_COLOR : ELEVATOR_DARK_COLOR;
         } else if (floor.isProfessor(x, y)) {
             return hitVerticalLine ? PROFESSOR_COLOR : PROFESSOR_DARK_COLOR;
-        } else if (floor.isClue(x, y)) {
-            return hitVerticalLine ? CLUE_COLOR : CLUE_DARK_COLOR;
         } else if (floor.isKeycard(x, y)) {
             return hitVerticalLine ? KEYCARD_COLOR : KEYCARD_DARK_COLOR;
         } else if (floor.isLockedDoor(x, y)) {
