@@ -8,10 +8,13 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
-// 층 하나의 맵. 맵 파일을 읽어 2차원 배열로 저장하고, 칸이 무엇인지(벽, 문, 엘리베이터) 알려준다.
-// '#'은 벽, 'D'는 닫힌 문, '>'는 엘리베이터, 'X'는 교수님, '1'~'3'은 단서, 'S'는 시작 위치,
-// 나머지는 걸을 수 있는 칸.
+/**
+ * 층 하나의 맵. 맵 파일을 읽어 2차원 배열로 저장하고, 칸이 무엇인지(벽, 문, 엘리베이터) 알려준다.
+ * '#'은 벽, 'D'는 닫힌 문, '>'는 엘리베이터, 'X'는 교수님, '1'~'3'은 단서, 'S'는 시작 위치,
+ * 나머지는 걸을 수 있는 칸.
+ */
 public class Floor {
+    // #region 맵 글자
     // 맵 파일 글자 (아이템 '?' 등을 추가할 때 여기에)
     private static final char WALL = '#';
     private static final char START = 'S';
@@ -26,13 +29,17 @@ public class Floor {
     // 어떤 대본 ID인지는 World가 층별 표로 정한다. 엘리베이터처럼 막힌 칸이고 앞에서 E로 본다
     private static final char FIRST_CLUE = '1';
     private static final char LAST_CLUE = '3';
+    // #endregion
 
+    // #region 맵 상태
     // 맵 글자를 그대로 저장한다. cells[y][x]: y(줄 번호)가 먼저, x(그 줄의 글자 위치)가 다음
     private final char[][] cells;
     // 'S'가 있던 칸의 좌표
     private int startX, startY;
 
-    // 리소스 폴더의 맵 파일을 줄 단위로 읽어 Floor를 만든다. 파일이 없으면 IOException.
+    // #endregion
+
+    /** 리소스 폴더의 맵 파일을 줄 단위로 읽어 Floor를 만든다. 파일이 없으면 IOException. */
     public static Floor load(String resourcePath) throws IOException {
         InputStream in = Floor.class.getResourceAsStream(resourcePath);
         // 파일이 없으면 null이 오므로 직접 예외를 던진다
@@ -81,17 +88,17 @@ public class Floor {
     // 바깥(Player, 렌더러)은 읽기만 하고 맵을 바꿀 수 없게 막는다 (상태는 로직만 바꾼다는 설계 원칙).
     // 너비·높이는 따로 저장하지 않고 배열에서 계산하므로, 안쪽 구현을 바꿔도 부르는 쪽 코드는 그대로다.
 
-    // 가로 칸 수 (한 줄의 글자 수)
+    /** 가로 칸 수 (한 줄의 글자 수) */
     public int width() {
         return cells[0].length;
     }
 
-    // 세로 칸 수 (줄 수)
+    /** 세로 칸 수 (줄 수) */
     public int height() {
         return cells.length;
     }
 
-    // 시작 칸 좌표. Player를 놓을 때 쓴다
+    /** 시작 칸 좌표. Player를 놓을 때 쓴다 */
     public int getStartX() {
         return startX;
     }
@@ -115,9 +122,11 @@ public class Floor {
         return isInside(x, y) && cells[y][x] == type;
     }
 
-    // (x, y) 칸이 막혀 있는지. 벽, 닫힌 문, 엘리베이터, 교수님, 단서를 막고, 맵 밖도 벽으로 친다.
-    // 광선이나 이동이 맵 밖으로 나가도 벽에 막힌다.
-    // Player.move와 렌더러가 이것만 보므로, 막히는 칸을 여기에 더하면 둘 다 고칠 필요가 없다.
+    /**
+     * (x, y) 칸이 막혀 있는지. 벽, 닫힌 문, 엘리베이터, 교수님, 단서를 막고, 맵 밖도 벽으로 친다.
+     * 광선이나 이동이 맵 밖으로 나가도 벽에 막힌다.
+     * Player.move와 렌더러가 이것만 보므로, 막히는 칸을 여기에 더하면 둘 다 고칠 필요가 없다.
+     */
     public boolean isWall(int x, int y) {
         if (!isInside(x, y)) {
             return true;
@@ -130,37 +139,45 @@ public class Floor {
         }
     }
 
-    // (x, y) 칸이 앞에서 E로 상호작용할 수 있는 칸인지 (문, 엘리베이터, 교수님, 단서).
-    // World가 "E 키로 상호작용" 안내를 띄울지 정할 때 쓴다.
-    // E로 쓰는 칸 종류를 추가하면(카드키, 잠긴 문) 여기에도 더한다. 그러면 안내도 따라온다
+    /**
+     * (x, y) 칸이 앞에서 E로 상호작용할 수 있는 칸인지 (문, 엘리베이터, 교수님, 단서).
+     * World가 "E 키로 상호작용" 안내를 띄울지 정할 때 쓴다.
+     * E로 쓰는 칸 종류를 추가하면(카드키, 잠긴 문) 여기에도 더한다. 그러면 안내도 따라온다
+     */
     public boolean isInteractable(int x, int y) {
         return isDoor(x, y) || isElevator(x, y) || isProfessor(x, y) || isClue(x, y);
     }
 
-    // (x, y) 칸이 닫힌 문인지. 렌더러가 문 색을 고르고, World가 E로 열 문을 찾을 때 쓴다.
-    // 맵 밖은 문이 아니다
+    /**
+     * (x, y) 칸이 닫힌 문인지. 렌더러가 문 색을 고르고, World가 E로 열 문을 찾을 때 쓴다.
+     * 맵 밖은 문이 아니다
+     */
     public boolean isDoor(int x, int y) {
         return isCell(x, y, DOOR);
     }
 
-    // (x, y) 칸이 엘리베이터인지. 렌더러가 엘리베이터 색을 고르고, World가 E로 탈 칸을 찾을 때 쓴다
+    /** (x, y) 칸이 엘리베이터인지. 렌더러가 엘리베이터 색을 고르고, World가 E로 탈 칸을 찾을 때 쓴다 */
     public boolean isElevator(int x, int y) {
         return isCell(x, y, ELEVATOR);
     }
 
-    // (x, y) 칸이 교수님인지. 렌더러가 교수님 색을 고르고, World가 E로 엔딩을 낼 칸을 찾을 때 쓴다
+    /** (x, y) 칸이 교수님인지. 렌더러가 교수님 색을 고르고, World가 E로 엔딩을 낼 칸을 찾을 때 쓴다 */
     public boolean isProfessor(int x, int y) {
         return isCell(x, y, PROFESSOR);
     }
 
-    // (x, y) 칸이 단서('1'~'3')인지. 렌더러가 단서 색을 고르고, World가 E로 볼 단서를 찾을 때 쓴다.
-    // char는 글자 번호(유니코드)라서 '1' <= c <= '3'처럼 크기 비교로 범위를 볼 수 있다
+    /**
+     * (x, y) 칸이 단서('1'~'3')인지. 렌더러가 단서 색을 고르고, World가 E로 볼 단서를 찾을 때 쓴다.
+     * char는 글자 번호(유니코드)라서 '1' <= c <= '3'처럼 크기 비교로 범위를 볼 수 있다
+     */
     public boolean isClue(int x, int y) {
         return isInside(x, y) && cells[y][x] >= FIRST_CLUE && cells[y][x] <= LAST_CLUE;
     }
 
-    // (x, y) 단서 칸이 몇 번째 단서인지 (1~3). 부르기 전에 isClue로 확인한다.
-    // 글자끼리 빼면 번호 차이가 나온다: '1' - '1' = 0이라 1을 더해 '1' -> 1, '3' -> 3
+    /**
+     * (x, y) 단서 칸이 몇 번째 단서인지 (1~3). 부르기 전에 isClue로 확인한다.
+     * 글자끼리 빼면 번호 차이가 나온다: '1' - '1' = 0이라 1을 더해 '1' -> 1, '3' -> 3
+     */
     public int getClueNumber(int x, int y) {
         return cells[y][x] - FIRST_CLUE + 1;
     }

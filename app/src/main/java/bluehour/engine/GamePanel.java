@@ -16,9 +16,11 @@ import java.awt.image.BufferedImage;
 import javax.swing.JPanel;
 import javax.swing.Timer;
 
-// 게임 화면 패널. 키 입력을 받고, 게임 루프(Timer)를 돌리고, 화면을 그린다.
-// 한 프레임: 키 -> InputState 기록
-//          / Timer -> tick() -> world.update -> handleEvents -> repaint() -> paintComponent
+/**
+ * 게임 화면 패널. 키 입력을 받고, 게임 루프(Timer)를 돌리고, 화면을 그린다.
+ * 한 프레임: 키 -> InputState 기록
+ *          / Timer -> tick() -> world.update -> handleEvents -> repaint() -> paintComponent
+ */
 public class GamePanel extends JPanel {
     // #region 상수
     // 화면 왼쪽 위에 플레이어 위치·방향 글자를 띄울지. 개발할 땐 true, 시연·녹화할 땐 false
@@ -57,8 +59,10 @@ public class GamePanel extends JPanel {
 
     // #endregion
 
-    // 키 입력, 포커스, 타이머를 연결한다. 루프는 start()에서 시작한다.
-    // 엔딩 때 할 일(onEnding)은 창이 넘겨준다
+    /**
+     * 키 입력, 포커스, 타이머를 연결한다. 루프는 start()에서 시작한다.
+     * 엔딩 때 할 일(onEnding)은 창이 넘겨준다
+     */
     public GamePanel(World world, Script script, Runnable onEnding) {
         this.world = world;
         this.script = script;
@@ -94,7 +98,7 @@ public class GamePanel extends JPanel {
         timer = new Timer(FRAME_MS, e -> tick());
     }
 
-    // 루프 시작. 창이 화면에 뜬 다음에 부른다 (포커스 요청은 창이 보여야 먹힌다)
+    /** 루프 시작. 창이 화면에 뜬 다음에 부른다 (포커스 요청은 창이 보여야 먹힌다) */
     public void start() {
         lastTime = System.nanoTime(); // 첫 프레임 dt의 기준점
         timer.start();
@@ -128,8 +132,10 @@ public class GamePanel extends JPanel {
         world.clearEvents();
     }
 
-    // Swing이 다시 그려야 할 때 부른다 (repaint 요청, 창이 처음 뜨거나 가려졌다 보일 때).
-    // 상태는 읽기만 한다. 여기서 바꾸면 창을 흔들기만 해도 게임이 진행된다
+    /**
+     * Swing이 다시 그려야 할 때 부른다 (repaint 요청, 창이 처음 뜨거나 가려졌다 보일 때).
+     * 상태는 읽기만 한다. 여기서 바꾸면 창을 흔들기만 해도 게임이 진행된다
+     */
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g); // 지난 그림 지우기 등 JPanel 원래 동작

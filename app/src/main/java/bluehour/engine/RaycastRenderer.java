@@ -7,26 +7,31 @@ import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.image.BufferedImage;
 
-// 1인칭 화면을 그린다 (레이캐스팅). World를 읽기만 하고, 그린 그림(BufferedImage)을 GamePanel에 넘긴다.
-
-// 한 프레임에 하는 일 (render 안의 [1]~[5] 표시와 같다)
-//   [1] 천장·바닥: 도화지 위·아래 절반을 두 색으로 칠한다
-//   [2] 광선 방향: 화면 세로줄 x마다 부채꼴 안 위치(cameraX)를 구하고 광선 방향을 정한다
-//   [3] DDA 준비: 출발 칸(mapX/Y), 경계선 사이 간격(deltaDist), 어느 쪽으로 가나(step),
-//       첫 경계선까지 남은 길이(sideDist)
-//   [4] DDA: 더 가까운 경계선부터 한 칸씩 넘으며 벽 칸을 찾는다
-//   [5] 벽 그리기: 벽까지 수직 거리 → 벽 높이(화면 높이 / 거리) → 세로선 한 줄 칠하기
-
-// [2]~[5]는 세로줄 640개마다 반복한다. 플레이어는 움직이지 않고 계산만 한다.
-
-// 참고: Lode Vandevenne의 레이캐스팅 튜토리얼 https://lodev.org/cgtutor/raycasting.html
-//      (DDA 방법과 변수 이름 deltaDist, sideDist, perpWallDist를 여기서 따왔다)
-//      docs/dev/study.md 3번, claude-samples/explainer/raycast-dda.html (브라우저로 열어 한 걸음씩 볼 수 있다)
+/**
+ * 1인칭 화면을 그린다 (레이캐스팅). World를 읽기만 하고, 그린 그림(BufferedImage)을 GamePanel에 넘긴다.
+ *
+ * 한 프레임에 하는 일 (render 안의 [1]~[5] 표시와 같다)
+ *   [1] 천장·바닥: 도화지 위·아래 절반을 두 색으로 칠한다
+ *   [2] 광선 방향: 화면 세로줄 x마다 부채꼴 안 위치(cameraX)를 구하고 광선 방향을 정한다
+ *   [3] DDA 준비: 출발 칸(mapX/Y), 경계선 사이 간격(deltaDist), 어느 쪽으로 가나(step),
+ *       첫 경계선까지 남은 길이(sideDist)
+ *   [4] DDA: 더 가까운 경계선부터 한 칸씩 넘으며 벽 칸을 찾는다
+ *   [5] 벽 그리기: 벽까지 수직 거리 → 벽 높이(화면 높이 / 거리) → 세로선 한 줄 칠하기
+ *
+ * [2]~[5]는 세로줄 640개마다 반복한다. 플레이어는 움직이지 않고 계산만 한다.
+ *
+ * 참고: Lode Vandevenne의 레이캐스팅 튜토리얼 https://lodev.org/cgtutor/raycasting.html
+ *      (DDA 방법과 변수 이름 deltaDist, sideDist, perpWallDist를 여기서 따왔다)
+ *      docs/dev/study.md 3번, claude-samples/explainer/raycast-dda.html (브라우저로 열어 한 걸음씩 볼 수 있다)
+ */
 public class RaycastRenderer {
+    // #region 해상도
     // 내부 해상도. 연산량을 줄이기 위해 작게 그리고 GamePanel이 2배로 늘려 붙인다.
     private static final int RENDER_WIDTH = 640;
     private static final int RENDER_HEIGHT = 360;
+    // #endregion
 
+    // #region 색
     // 화면 색 (헥스코드: 디자인 툴에서 그대로 복사해 #만 0x로 바꾼다)
     private static final Color CEILING_COLOR = new Color(0x1A1E2A); // 어두운 남색
     private static final Color FLOOR_COLOR = new Color(0x282828); // 어두운 회색
@@ -42,6 +47,7 @@ public class RaycastRenderer {
     // 단서는 탁한 초록: 칠판·게시판 느낌. 문(갈색), 엘리베이터(금색), 교수님(흰색)과 구분된다
     private static final Color CLUE_COLOR = new Color(0x6E8B5E); // 세로선 단서 (밝음)
     private static final Color CLUE_DARK_COLOR = new Color(0x4A5D3F); // 가로선 단서 (어두움)
+    // #endregion
 
     // 화면을 그릴 도화지 한 장 (640×360). render()가 매 프레임 이 위에 덮어 그린다.
     // 프레임마다 new로 새로 만들지 않는 이유: 1초에 60장씩 생기고 버려져서
@@ -50,7 +56,7 @@ public class RaycastRenderer {
     private final BufferedImage frame =
             new BufferedImage(RENDER_WIDTH, RENDER_HEIGHT, BufferedImage.TYPE_INT_RGB);
 
-    // world를 읽어서 한 프레임을 그린 다음 돌려준다. 상태는 읽기만 한다
+    /** world를 읽어서 한 프레임을 그린 다음 돌려준다. 상태는 읽기만 한다 */
     public BufferedImage render(World world) {
         // 도화지(frame)에 그릴 그래픽 컨텍스트를 빌려온다
         Graphics g = frame.getGraphics();

@@ -5,10 +5,13 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
-// 게임 상태를 한 곳에 모음. 지금은 층 목록과 지금 층, 플레이어, 이벤트 목록.
-// 렌더러와 화면은 getter로 읽기만 하고, 상태는 World(로직)만 바꾼다 (docs/dev/design.md 2번).
-// 팀원 코드가 붙는 자리: 퍼즐·로봇 같은 로직은 여기서 상태를 바꾸고, 화면에 알릴 일은 addEvent로 남긴다.
+/**
+ * 게임 상태를 한 곳에 모음. 지금은 층 목록과 지금 층, 플레이어, 이벤트 목록.
+ * 렌더러와 화면은 getter로 읽기만 하고, 상태는 World(로직)만 바꾼다 (docs/dev/design.md 2번).
+ * 팀원 코드가 붙는 자리: 퍼즐·로봇 같은 로직은 여기서 상태를 바꾸고, 화면에 알릴 일은 addEvent로 남긴다.
+ */
 public class World {
+    // #region 상수
     private static final double CELL_CENTER = 0.5; // 칸 번호 -> 칸 한가운데 좌표
 
     private static final double TURN_SPEED = 2.0; // 키보드 회전 속도, 초당 라디안(약 115도)
@@ -24,7 +27,9 @@ public class World {
         {"N_3F_BOARD", "N_3F_MANUAL"}, // 3층 (단서 두 개)
         {"N_B1_ORDER", "N_B1_INCIDENT", "N_B1_DRIVE"}, // 지하
     };
+    // #endregion
 
+    // #region 게임 상태
     // 층 전부(0 = 8층, 1 = 3층, 2 = 지하). 처음에 다 읽어 두고, 배열 자체는 바뀌지 않아서 final
     private final Floor[] floors;
     // 지금 있는 층이 floors의 몇 번째인지 (처음 0 = 8층). 엘리베이터를 타면 1씩 늘어난다
@@ -39,9 +44,13 @@ public class World {
     // null이 아니면 update가 이동을 막는다. 화면은 이걸 읽어 단서 상자를 그린다
     private String openClueId;
 
-    // 층 맵 파일을 전부 읽어 두고, 첫 층(8층) 시작 칸 한가운데에 플레이어를 세운다.
-    // 처음에 다 읽는 이유: 게임 중에는 파일을 안 읽어서 엘리베이터를 탈 때 끊기지 않는다.
-    // throws IOException: 맵 파일이 없으면 여기서 잡지 않고 main까지 올려 시작할 때 바로 멈춘다
+    // #endregion
+
+    /**
+     * 층 맵 파일을 전부 읽어 두고, 첫 층(8층) 시작 칸 한가운데에 플레이어를 세운다.
+     * 처음에 다 읽는 이유: 게임 중에는 파일을 안 읽어서 엘리베이터를 탈 때 끊기지 않는다.
+     * throws IOException: 맵 파일이 없으면 여기서 잡지 않고 main까지 올려 시작할 때 바로 멈춘다
+     */
     public World() throws IOException {
         floors = new Floor[FLOOR_PATHS.length];
         for (int i = 0; i < FLOOR_PATHS.length; i++) {
@@ -51,17 +60,17 @@ public class World {
         placePlayerAtStart();
     }
 
-    // 지금 있는 층 하나. 렌더러는 이 층만 그리면 되므로 floors 배열째가 아니라 하나만 꺼내 준다
+    /** 지금 있는 층 하나. 렌더러는 이 층만 그리면 되므로 floors 배열째가 아니라 하나만 꺼내 준다 */
     public Floor getFloor() {
         return floors[floorIndex];
     }
 
-    // 렌더러가 플레이어 위치·방향을 읽을 때 쓴다
+    /** 렌더러가 플레이어 위치·방향을 읽을 때 쓴다 */
     public Player getPlayer() {
         return player;
     }
 
-    // 지금 열린 단서 ID (없으면 null). GamePanel이 읽어서 단서 상자를 그린다
+    /** 지금 열린 단서 ID (없으면 null). GamePanel이 읽어서 단서 상자를 그린다 */
     public String getOpenClueId() {
         return openClueId;
     }
@@ -70,24 +79,26 @@ public class World {
     // 로직은 addEvent로 남기기만 하고 화면을 직접 부르지 않는다. 그래서 로직이 Swing을 몰라도 된다.
     // 화면은 매 프레임 로직 갱신이 끝난 뒤 getEvents()로 가져가 아는 이벤트만 처리하고 clearEvents()로 비운다.
 
-    // 로직이 화면에 알릴 일을 남긴다. 예: 퍼즐을 열었을 때, 단서를 찾았을 때
+    /** 로직이 화면에 알릴 일을 남긴다. 예: 퍼즐을 열었을 때, 단서를 찾았을 때 */
     public void addEvent(GameEvent event) {
         events.add(event);
     }
 
-    // 화면이 매 프레임 로직 갱신이 끝난 뒤 가져가서 처리한다
+    /** 화면이 매 프레임 로직 갱신이 끝난 뒤 가져가서 처리한다 */
     public List<GameEvent> getEvents() {
         return events;
     }
 
-    // 화면이 처리를 끝내면 비운다. 안 비우면 같은 팝업이 매 프레임 다시 뜬다
+    /** 화면이 처리를 끝내면 비운다. 안 비우면 같은 팝업이 매 프레임 다시 뜬다 */
     public void clearEvents() {
         events.clear();
     }
 
-    // 한 프레임 진행. 게임 루프(GamePanel)가 매 프레임 부른다.
-    // 눌린 키를 방향 숫자(-1, 0, 1)로 바꿔 플레이어를 움직이고 돌린다.
-    // E를 막 누른 프레임이면 interact()로 바로 앞 칸과 상호작용한다.
+    /**
+     * 한 프레임 진행. 게임 루프(GamePanel)가 매 프레임 부른다.
+     * 눌린 키를 방향 숫자(-1, 0, 1)로 바꿔 플레이어를 움직이고 돌린다.
+     * E를 막 누른 프레임이면 interact()로 바로 앞 칸과 상호작용한다.
+     */
     public void update(double dt, InputState input) {
         Floor floor = getFloor(); // 지금 있는 층
 
@@ -143,8 +154,10 @@ public class World {
         }
     }
 
-    // 앞 칸이 E로 상호작용할 수 있는 칸인지. 화면이 "E 키로 상호작용" 안내를 띄울지 정할 때 읽기만 한다.
-    // 어떤 칸이 해당하는지는 Floor.isInteractable이 정한다
+    /**
+     * 앞 칸이 E로 상호작용할 수 있는 칸인지. 화면이 "E 키로 상호작용" 안내를 띄울지 정할 때 읽기만 한다.
+     * 어떤 칸이 해당하는지는 Floor.isInteractable이 정한다
+     */
     public boolean canInteract() {
         return getFloor().isInteractable(frontX(), frontY());
     }
