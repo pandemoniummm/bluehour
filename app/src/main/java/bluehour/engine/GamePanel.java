@@ -19,7 +19,7 @@ import javax.swing.Timer;
 /**
  * 게임 화면 패널. 키 입력을 받고, 게임 루프(Timer)를 돌리고, 화면을 그린다.
  * 한 프레임: 키 -> InputState 기록
- *          / Timer -> tick() -> world.update -> handleEvents -> repaint() -> paintComponent
+ * Timer -> tick() -> world.update -> handleEvents -> repaint() -> paintComponent
  */
 public class GamePanel extends JPanel {
     // #region 상수
@@ -163,7 +163,7 @@ public class GamePanel extends JPanel {
 
         // 단서가 열려 있으면 렌더러 그림 위에 단서 상자를 덮어 그린다 (맨 마지막에 그려야 맨 위에 보인다).
         // World는 ID만 알고, 문장은 여기서 Script로 꺼낸다. 상태는 읽기만 한다.
-        // 그리기는 Clue에 맡기고, 여기서는 ID, 문장, 닫기 안내만 넘긴다
+        // 그리기는 Clue에 맡기고, 여기서는 ID, 문장, 이름표(ID + "_TITLE"), 닫기 안내를 넘긴다
         String clueId = world.getOpenClueId();
         if (clueId != null) {
             // Clue는 종이를 기울이려고 Graphics2D를 받는다. g는 실제로 Graphics2D라 형변환이 안전하다
@@ -173,6 +173,7 @@ public class GamePanel extends JPanel {
                     getHeight(),
                     clueId,
                     script.get(clueId),
+                    script.get(clueId + "_TITLE"),
                     script.get(CLOSE_HINT_ID));
         } else if (world.needsKeycard()) {
             // 잠긴 문 앞인데 카드키가 없으면 "카드키가 필요합니다"를 띄운다.

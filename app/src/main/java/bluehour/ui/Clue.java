@@ -45,6 +45,8 @@ public class Clue {
     private static final Color TERMINAL_TEXT = new Color(120, 255, 160); // 단말기 글자(초록빛)
     // 닫기 안내 색: 반투명 흰색. 모든 단서에 같은 색 (알파 140 = 조금 비쳐 보임)
     private static final Color HINT_COLOR = new Color(255, 255, 255, 140);
+    // 이름표 색: 닫기 안내보다 밝은 흰색 (무엇을 읽는지가 더 중요해서)
+    private static final Color TITLE_COLOR = new Color(255, 255, 255, 220);
 
     // 그림자, 윤곽, 효과 색. 네 번째 숫자는 알파(0 투명 ~ 255 불투명)
     private static final Color SHADOW = new Color(0, 0, 0, 90); // 종이·칠판 그림자
@@ -136,6 +138,7 @@ public class Clue {
 
     private static final int TERMINAL_FONT_SIZE = 26; // 단말기 글자는 본문(FONT_SIZE)보다 조금 작게
     private static final int HINT_FONT_SIZE = 16;
+    private static final int TITLE_FONT_SIZE = 18; // 이름표는 닫기 안내보다 조금 크게
 
     // 글꼴 네 가지. 프로그램이 시작할 때 한 번만 만든다.
     // 파일을 못 읽으면 괄호 안 마지막 글꼴(자바 기본 글꼴)을 대신 쓴다
@@ -155,6 +158,12 @@ public class Clue {
                     TERMINAL_FONT_PATH,
                     HINT_FONT_SIZE,
                     new Font("SansSerif", Font.PLAIN, HINT_FONT_SIZE));
+    // 이름표도 닫기 안내와 같은 Pretendard, 크기만 조금 크게
+    private static final Font TITLE_FONT =
+            loadFont(
+                    TERMINAL_FONT_PATH,
+                    TITLE_FONT_SIZE,
+                    new Font("SansSerif", Font.PLAIN, TITLE_FONT_SIZE));
 
     // #endregion
 
@@ -204,9 +213,17 @@ public class Clue {
 
     /**
      * 단서를 그린다. 게임 화면 위에 맨 마지막으로 불러야 맨 위에 보인다.
-     * id로 모양과 글꼴이 정해진다. text는 대본의 문장, hint는 닫기 안내 문구
+     * id로 모양과 글꼴이 정해진다. text는 대본의 문장, title은 단서 이름표(없으면 null),
+     * hint는 닫기 안내 문구. 이름표는 상자 아래 왼쪽, 닫기 안내는 상자 아래 오른쪽에 그린다
      */
-    public void paint(Graphics2D g, int width, int height, String id, String text, String hint) {
+    public void paint(
+            Graphics2D g,
+            int width,
+            int height,
+            String id,
+            String text,
+            String title,
+            String hint) {
         int style = styleOf(id);
         Font font = fontOf(id, style);
         boolean steady = font == PRINTED_FONT || style == STYLE_TERMINAL; // 글자가 흔들리지 않는 글꼴
@@ -274,13 +291,23 @@ public class Clue {
             g.fillRect(cursorX, cursorY, fm.charWidth('M'), fm.getAscent());
         }
 
-        g.setTransform(saved); // 기울기를 되돌린다. 아래 닫기 안내는 반듯하게 그린다
+        g.setTransform(saved); // 기울기를 되돌린다. 아래 이름표와 닫기 안내는 반듯하게 그린다
 
-        // 5. 닫기 안내: 단서 바깥 왼쪽 아래. 모든 단서에 같은 글꼴·색·위치
+        // 5. 이름표: 단서 바깥 왼쪽 아래. 무엇을 읽고 있는지 알려 준다 ("최 교수의 메모")
+        int belowBox = boxY + boxHeight + HINT_GAP; // 상자 아래 글자 바닥선 (이름표와 안내가 같은 줄)
+        if (title != null) {
+            g.setColor(TITLE_COLOR);
+            g.setFont(TITLE_FONT);
+            g.drawString(title, boxX, belowBox); // 상자 왼쪽 끝에 맞춘다
+        }
+
+        // 6. 닫기 안내: 단서 바깥 오른쪽 아래. 모든 단서에 같은 글꼴·색·위치
+        // 오른쪽 맞추기: 상자 오른쪽 끝에서 글자 폭만큼 왼쪽에서 쓰기 시작한다 (글꼴을 먼저 정하고 잰다)
         if (hint != null) {
             g.setColor(HINT_COLOR);
             g.setFont(HINT_FONT);
-            g.drawString(hint, boxX, boxY + boxHeight + HINT_GAP); // 상자 왼쪽 끝에 맞춘다
+            int hintX = boxX + BOX_WIDTH - g.getFontMetrics().stringWidth(hint);
+            g.drawString(hint, hintX, belowBox);
         }
     }
 
