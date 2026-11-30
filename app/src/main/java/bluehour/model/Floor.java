@@ -210,9 +210,10 @@ public class Floor {
         cells[y][x] = EMPTY;
     }
 
-    // 카드키를 주우면 그 칸을 빈 칸으로 바꾼다. 부르기 전에 isKeycard로 확인한다 (openDoor와 같은 이유로 package-private)
+    // 카드키를 주우면 그 칸을 벽으로 바꾼다. 카드키는 벽에 붙은 거치대라, 빈 칸으로 바꾸면 벽에 홈이 생긴다.
+    // 부르기 전에 isKeycard로 확인한다 (openDoor와 같은 이유로 package-private)
     void removeKeycard(int x, int y) {
-        cells[y][x] = EMPTY;
+        cells[y][x] = WALL;
     }
 
     // 잠긴 문을 열면 그 칸을 빈 칸으로 바꾼다. 부르기 전에 isLockedDoor로 확인한다 (package-private)
