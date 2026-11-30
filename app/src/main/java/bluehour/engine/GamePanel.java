@@ -34,6 +34,7 @@ public class GamePanel extends JPanel {
     // 화면 안내 문장의 대본 ID. 안내 문구도 코드에 쓰지 않고 대본에서 읽는다
     private static final String CLOSE_HINT_ID = "U_CLOSE_HINT"; // 단서 팝업 닫기
     private static final String INTERACT_HINT_ID = "U_INTERACT_HINT"; // 상호작용할 칸 앞
+    private static final String KEYCARD_HINT_ID = "U_KEYCARD_HINT"; // 잠긴 문 앞, 카드키 없음
     // #endregion
 
     // #region 생성자로 받는 것
@@ -173,6 +174,10 @@ public class GamePanel extends JPanel {
                     clueId,
                     script.get(clueId),
                     script.get(CLOSE_HINT_ID));
+        } else if (world.needsKeycard()) {
+            // 잠긴 문 앞인데 카드키가 없으면 "카드키가 필요합니다"를 띄운다.
+            // 잠긴 문은 canInteract()도 true라서 이 검사를 먼저 해야 한다 (순서가 바뀌면 늘 상호작용 안내만 뜬다)
+            clue.paintPrompt((Graphics2D) g, getWidth(), getHeight(), script.get(KEYCARD_HINT_ID));
         } else if (world.canInteract()) {
             // 단서가 안 열렸고 앞에 E로 쓸 칸이 있으면 안내를 띄운다. World는 판정만, 그리기는 Clue.
             // else if인 이유: 단서를 보는 동안에도 단서 칸을 바라보고 있어서, 따로 if면 팝업 위에 겹친다

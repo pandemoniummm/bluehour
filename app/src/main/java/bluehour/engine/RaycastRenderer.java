@@ -47,6 +47,12 @@ public class RaycastRenderer {
     // 단서는 탁한 초록: 칠판·게시판 느낌. 문(갈색), 엘리베이터(금색), 교수님(흰색)과 구분된다
     private static final Color CLUE_COLOR = new Color(0x6E8B5E); // 세로선 단서 (밝음)
     private static final Color CLUE_DARK_COLOR = new Color(0x4A5D3F); // 가로선 단서 (어두움)
+    // 카드키는 주황: 줍는 물건이라 눈에 띄게. 파랑·빨강과 겹치지 않고 엘리베이터(금색)보다 붉다
+    private static final Color KEYCARD_COLOR = new Color(0xC8783C); // 세로선 카드키 (밝음)
+    private static final Color KEYCARD_DARK_COLOR = new Color(0x86502A); // 가로선 카드키 (어두움)
+    // 잠긴 문은 회보라: 일반 문(갈색)과 구분되고, 카드키가 필요하다는 걸 다른 색으로 보여 준다
+    private static final Color LOCKED_DOOR_COLOR = new Color(0x6A5F7E); // 세로선 잠긴 문 (밝음)
+    private static final Color LOCKED_DOOR_DARK_COLOR = new Color(0x463F54); // 가로선 잠긴 문 (어두움)
     // #endregion
 
     // 화면을 그릴 도화지 한 장 (640×360). render()가 매 프레임 이 위에 덮어 그린다.
@@ -208,6 +214,10 @@ public class RaycastRenderer {
             return hitVerticalLine ? PROFESSOR_COLOR : PROFESSOR_DARK_COLOR;
         } else if (floor.isClue(x, y)) {
             return hitVerticalLine ? CLUE_COLOR : CLUE_DARK_COLOR;
+        } else if (floor.isKeycard(x, y)) {
+            return hitVerticalLine ? KEYCARD_COLOR : KEYCARD_DARK_COLOR;
+        } else if (floor.isLockedDoor(x, y)) {
+            return hitVerticalLine ? LOCKED_DOOR_COLOR : LOCKED_DOOR_DARK_COLOR;
         } else {
             return hitVerticalLine ? WALL_COLOR : WALL_DARK_COLOR;
         }

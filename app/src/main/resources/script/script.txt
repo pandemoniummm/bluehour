@@ -106,3 +106,4 @@ E_EXPOSE=Byeond가 만들고, 재단이 깨우고, Salvex가 덮었다. 셋 다 
 
 U_CLOSE_HINT=E 키로 닫기
 U_INTERACT_HINT=E 키로 상호작용
+U_KEYCARD_HINT=카드키가 필요합니다
