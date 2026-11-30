@@ -11,13 +11,13 @@ import java.awt.image.BufferedImage;
  * 1인칭 화면을 그린다 (레이캐스팅). World를 읽기만 하고, 그린 그림(BufferedImage)을 GamePanel에 넘긴다.
  * <p>
  * 한 프레임에 하는 일 (render 안의 [1]~[5] 표시와 같다)<br>
- *   [1] 천장·바닥: 가운데(먼 곳)에서 위·아래 끝(가까운 곳)으로 한 줄씩, 거리에 따라 어둡게 칠한다<br>
+ *   [1] 천장·바닥: 가운데(먼 곳)에서 위·아래 끝(가까운 곳)으로 한 줄씩, 거리와 층 분위기(안개·틴트)에 따라 칠한다<br>
  *   [2] 광선 방향: 화면 세로줄 x마다 부채꼴 안 위치(cameraX)를 구하고 광선 방향을 정한다<br>
  *   [3] DDA 준비: 출발 칸(mapX/Y), 경계선 사이 간격(deltaDist), 어느 쪽으로 가나(step),
  *       첫 경계선까지 남은 길이(sideDist)<br>
  *   [4] DDA: 더 가까운 경계선부터 한 칸씩 넘으며 벽 칸을 찾는다<br>
  *   [5] 벽 그리기: 벽까지 수직 거리 → 면 안 가로 위치(wallX) → 벽 높이(화면 높이 × 배율 / 거리)
- *       → 거리에 따라 어둡게 → 세로선 한 줄 칠하기 → 걸레받이·몰딩·단서 게시물·카드키 거치대·문짝 덧칠하기
+ *       → 거리와 층 분위기에 따라 어둡게 → 세로선 한 줄 칠하기 → 걸레받이·몰딩·단서 게시물·카드키 거치대·문짝 덧칠하기
  * <p>
  * [2]~[5]는 세로줄(RENDER_WIDTH개)마다 반복한다. 플레이어는 움직이지 않고 계산만 한다.
  * <p>
@@ -37,8 +37,6 @@ public class RaycastRenderer {
     // #region 벽 높이와 거리 어둡게
     // 1.0 = 벽 높이가 화면 높이 ÷ 거리 그대로. 키울수록 층고가 높아 보인다 (넓은 방이 납작해 보이지 않게)
     private static final double WALL_HEIGHT_SCALE = 2.0;
-    // 짧으면 먼 벽이 어둠에 묻혀 방 모양이 안 보이고, 길면 훤해서 무섭지 않다
-    private static final double FOG_DISTANCE = 6.0; // 이 거리(칸)를 갈 때마다 밝기가 약 1/3로 준다
     private static final double MIN_BRIGHTNESS = 0.2; // 아무리 멀어도 이만큼은 보인다 (0이면 완전 검정)
     // 걸레받이: 벽 아래쪽 띠. 벽이 바닥에 닿은 선이 생겨서 벽이 떠 보이지 않는다
     private static final double BASEBOARD_RATIO = 0.06; // 벽 높이의 6%
@@ -48,6 +46,23 @@ public class RaycastRenderer {
     // 줄 번호에 따라 반올림 기준을 0, 0.5, 0.25, 0.75로 어긋나게 해서 이웃 줄끼리 섞이게 한다.
     // 벽은 세로줄(x), 천장·바닥은 가로줄(row) 단위로 칠해서 한 방향으로만 섞인다
     private static final double[] DITHER_OFFSETS = {0.0, 0.5, 0.25, 0.75};
+    // #endregion
+
+    // #region 층별 분위기 (안개·틴트)
+    // stage.md "층별 분위기". 순서는 World.FLOOR_PATHS와 같다: 1층, 8층, 3층, 지하.
+    // 층을 늘리면 여기도 한 줄씩 늘린다 (안 늘리면 그 층에서 배열 범위 밖 에러로 멈춘다)
+    // 안개: 이 거리(칸)를 갈 때마다 밝기가 약 1/3로 준다.
+    // 짧으면 코앞만 보여 답답하고(3층), 길면 넓이가 느껴진다(지하). 너무 길면 훤해서 무섭지 않다
+    private static final double[] FOG_BY_FLOOR = {10.0, 6.0, 4.0, 8.0};
+    // 틴트: 빨강·초록·파랑에 곱하는 배율 (영상 보정의 RGB 게인과 같다). 1이면 원래 색
+    private static final double[][] TINT_BY_FLOOR = {
+        {1.12, 1.14, 1.18}, // 1층: 로비라 밝고 차가운 흰색 (전체를 올리고 파랑을 조금 더)
+        {0.97, 0.99, 1.04}, // 8층: 무난. 평범한 사무실의 어두운 남색을 조금 더
+        {0.97, 1.04, 0.93}, // 3층: 답답. 낡은 형광등 아래 칙칙한 초록빛
+        // 지하: 붉은 기 살짝. 팔레트가 푸른 회색이라 빨강만 올리면 보라가 돼서 파랑을 더 내린다.
+        // 세게 하지 않는다 (빨강은 귀환 비상등과 위험 표시용으로 아낀다)
+        {1.12, 0.92, 0.84},
+    };
     // #endregion
 
     // #region 단서 게시물
@@ -123,8 +138,17 @@ public class RaycastRenderer {
     private final BufferedImage frame =
             new BufferedImage(RENDER_WIDTH, RENDER_HEIGHT, BufferedImage.TYPE_INT_RGB);
 
+    // 이번 프레임의 층 분위기. render()가 시작할 때 층 번호로 골라 담고, brightness()와 darken()이 읽는다
+    private double fog;
+    private double[] tint;
+
     /** world를 읽어서 한 프레임을 그린 다음 돌려준다. 상태는 읽기만 한다 */
     public BufferedImage render(World world) {
+        // 이번 층의 안개와 틴트를 고른다. 층이 바뀌면 다음 프레임부터 바로 바뀐다
+        int floorIndex = world.getFloorIndex();
+        fog = FOG_BY_FLOOR[floorIndex];
+        tint = TINT_BY_FLOOR[floorIndex];
+
         // 도화지(frame)에 그릴 그래픽 컨텍스트를 빌려온다
         Graphics g = frame.getGraphics();
 
@@ -367,20 +391,26 @@ public class RaycastRenderer {
     // MIN_BRIGHTNESS에 가까워진다 (지수 안개). 예전 직선 공식 max(MIN, 1 - 거리/FOG)는
     // 일정 거리부터 밝기가 똑같아져서, 바닥 먼 쪽이 검은 띠가 되고 먼 기둥이 떠 보였다.
     // 벽과 바닥·천장이 이 메서드 하나를 같이 써서 안개 공식을 바꾸면 둘이 같이 바뀐다
-    // (따로 쓰면 하나만 고쳤을 때 이음새가 생긴다)
-    private static double brightness(double distance) {
-        // Math.exp(x)는 e^x. 거리가 FOG_DISTANCE만큼 늘 때마다 남은 밝기에 약 1/3(1/e)을 곱한다
-        return MIN_BRIGHTNESS + (1.0 - MIN_BRIGHTNESS) * Math.exp(-distance / FOG_DISTANCE);
+    // (따로 쓰면 하나만 고쳤을 때 이음새가 생긴다).
+    // static이 아닌 이유: 이번 프레임의 층 안개(fog 필드)를 읽어야 해서
+    private double brightness(double distance) {
+        // Math.exp(x)는 e^x. 거리가 fog만큼 늘 때마다 남은 밝기에 약 1/3(1/e)을 곱한다
+        return MIN_BRIGHTNESS + (1.0 - MIN_BRIGHTNESS) * Math.exp(-distance / fog);
     }
 
-    // 색의 빨강·초록·파랑에 같은 비율(0~1)을 곱해 어둡게 한다.
+    // 색에 이번 층 틴트(tint 필드)와 거리 밝기(0~1)를 곱해 칠할 색을 만든다.
     // line(칠하는 줄 번호)에 따라 반올림 기준을 바꿔 밴딩을 가린다 (디더링).
-    // 밝기는 최대 1이라 255 × 1 + 0.75도 int로 자르면 255라 범위를 넘지 않는다
-    private static Color darken(Color c, double brightness, int line) {
+    // static이 아닌 이유는 brightness()와 같다 (tint 필드를 읽는다)
+    private Color darken(Color c, double brightness, int line) {
         double offset = DITHER_OFFSETS[line % DITHER_OFFSETS.length]; // 0~3번째를 돌아가며 쓴다
         return new Color(
-                (int) (c.getRed() * brightness + offset),
-                (int) (c.getGreen() * brightness + offset),
-                (int) (c.getBlue() * brightness + offset));
+                channel(c.getRed() * tint[0] * brightness + offset),
+                channel(c.getGreen() * tint[1] * brightness + offset),
+                channel(c.getBlue() * tint[2] * brightness + offset));
+    }
+
+    // 색 하나를 0~255 정수로 자른다. 틴트가 1보다 크면 255를 넘을 수 있어서 막는다
+    private static int channel(double value) {
+        return (int) Math.min(255, value);
     }
 }
