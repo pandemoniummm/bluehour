@@ -11,6 +11,8 @@ public class Player {
     // 대각선 화살표 길이. 앞+옆 길이를 더하면 길이는 루트2가 되므로 이걸로 나눠 1로 맞춘다.
     // W+A처럼 대각선으로 갈 때 빨라지지 않게 move에서 쓴다
     private static final double DIAGONAL = Math.sqrt(2);
+    // 벽과 몸 사이에 남길 여유 (칸). 벽에 딱 붙으면 화면이 벽 색으로 꽉 차서 조금 떨어져 멈춘다
+    private static final double COLLISION_MARGIN = 0.2;
 
     // 방향 길이 1에 평면 반쪽 길이 0.66 -> 한쪽 약 33도, 합쳐서 시야각 약 66도
     private static final double FOV_PLANE = 0.66; // 카메라 평면 길이
@@ -91,15 +93,16 @@ public class Player {
 
         // x, y를 따로 검사한다. 비스듬히 벽에 닿으면 막힌 방향만 멈추고 나머지 방향으로 벽을 따라 미끄러진다.
         // (int)는 소수점을 버려 실수 위치를 칸 번호로 바꾼다. 더한 다음에 바꿔야 한다: (int) (posX + dx)
-        // TODO: 지금은 벽 표면에 딱 붙을 때까지 걸을 수 있어서 화면이 벽에 코를 박은 것처럼 보일 수 있다.
-        //  화면이 나온 뒤 보고, 필요하면 벽에서 조금 떨어져 멈추게 하는 충돌 여유값(COLLISION_MARGIN, 약 0.2칸)을 둔다.
-        //  예: 오른쪽으로 갈 때는 posX + dx + COLLISION_MARGIN 칸을 검사 (움직이는 방향 쪽으로 여유를 더함)
-        if (!floor.isWall((int) (posX + dx), (int) posY)) {
+        // 검사는 가는 쪽으로 여유(COLLISION_MARGIN)만큼 더 앞에서 하고, 실제 이동은 dx만큼만 한다.
+        // Math.signum: 양수면 1, 음수면 -1, 0이면 0. 오른쪽(+)으로 가면 더 오른쪽, 왼쪽(-)이면 더 왼쪽을 본다
+        double checkX = posX + dx + Math.signum(dx) * COLLISION_MARGIN;
+        if (!floor.isWall((int) checkX, (int) posY)) {
             posX += dx;
         }
 
         // y는 위에서 이미 바뀐 posX를 기준으로 검사한다
-        if (!floor.isWall((int) posX, (int) (posY + dy))) {
+        double checkY = posY + dy + Math.signum(dy) * COLLISION_MARGIN;
+        if (!floor.isWall((int) posX, (int) checkY)) {
             posY += dy;
         }
     }
