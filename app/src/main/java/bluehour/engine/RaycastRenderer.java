@@ -36,16 +36,18 @@ public class RaycastRenderer {
     // #region 벽 높이와 거리 어둡게
     // 1.0 = 벽 높이가 화면 높이 ÷ 거리 그대로. 키울수록 층고가 높아 보인다 (넓은 방이 납작해 보이지 않게)
     private static final double WALL_HEIGHT_SCALE = 2.0;
-    private static final double FOG_DISTANCE = 10.0; // 이 거리(칸)쯤에서 가장 어두워진다
-    private static final double MIN_BRIGHTNESS = 0.2; // 아무리 멀어도 이만큼은 보인다 (0이면 완전 검정)
+    // 짧으면 먼 벽이 어둠에 묻혀 방 모양이 안 보이고, 길면 훤해서 무섭지 않다
+    private static final double FOG_DISTANCE = 12.0; // 이 거리(칸)쯤에서 가장 어두워진다
+    private static final double MIN_BRIGHTNESS = 0.3; // 아무리 멀어도 이만큼은 보인다 (0이면 완전 검정)
     // #endregion
 
     // #region 색
     // 화면 색 (헥스코드: 디자인 툴에서 그대로 복사해 #만 0x로 바꾼다)
     private static final Color CEILING_COLOR = new Color(0x3A404D); // 푸른 회색 (벽보다 조금 어둡게, 바닥보다 밝게)
     private static final Color FLOOR_COLOR = new Color(0x23262D); // 푸른 기 도는 짙은 회색
-    private static final Color WALL_COLOR = new Color(0x7C8493); // 세로선 벽 (밝음)
-    private static final Color WALL_DARK_COLOR = new Color(0x535A68); // 가로선 벽 (어두움)
+    // 벽이 천장·바닥보다 너무 밝으면 벽만 떠 보여서, 천장을 올리지 않고 벽을 낮췄다 (분위기는 어둡게 유지)
+    private static final Color WALL_COLOR = new Color(0x555B66); // 세로선 벽 (밝음)
+    private static final Color WALL_DARK_COLOR = new Color(0x393E48); // 가로선 벽 (어두움)
     private static final Color DOOR_COLOR = new Color(0x7A5C3E); // 세로선 문 (밝음)
     private static final Color DOOR_DARK_COLOR = new Color(0x523D29); // 가로선 문 (어두움)
     private static final Color ELEVATOR_COLOR = new Color(0x9C8A4E); // 세로선 엘리베이터 (밝음)
