@@ -30,7 +30,7 @@
 | `instanceof` (고전 형태) | 5.5 | | 이벤트 종류 구분. 형변환을 따로 쓴다 |
 | 패키지 | 6.1~6.2 | | `bluehour.engine` 등 |
 | `Object` 클래스 (`equals`, `hashCode`) | 6.5 | | `Cell`을 `Set`에 넣을 때 직접 구현 |
-| `Math` 클래스 | 6.9 | | `sin`, `cos`, `sqrt` |
+| `Math` 클래스 | 6.9 | | `sin`, `cos`, `sqrt`, `toRadians` (렌더러 회전, `ui/Clue` 종이 가장자리 일렁임·기울기) |
 | 컬렉션 (`ArrayList`, `HashMap`, `HashSet`, `Set`)과 제네릭 | 7장 (287, 298, 306쪽) | 있음 | 이벤트 목록, 로봇 목록, 대본 ID → 문장 표(`Script`의 `HashMap`) |
 | `Math.random()`, `java.util.Random` | 6.9 (272쪽. `Random`은 "잠깐!"에 소개) | | 아이템 배치 |
 | 스윙 기본, 배치 관리자 | 8장 | | 창, 패널 구성 |
@@ -38,7 +38,7 @@
 | 배치관리자 없는 컨테이너 (`setLayout(null)`, `setBounds`) | 8.8 (343~344쪽) | | `ui` 화면들 (`Menu`, `Pause`, `Settings`) |
 | 이벤트, 어댑터, 키·마우스 리스너, 익명 클래스 | 9장 (익명 클래스 364쪽, 어댑터 367쪽) | 있음 | 키 상태 배열, 마우스 시점. 찾아보기에는 `MouseAdapter`만 있고 `KeyAdapter`는 없지만 같은 원리 |
 | 포커스 (`setFocusable(true)`, `requestFocus()`) | 9.5 (370쪽. 키 입력을 받으려면 두 줄 다 필요하다는 설명) | | `GamePanel` (`requestFocusInWindow`는 같은 일을 하는 변형). 화면 전환 뒤 키가 안 먹을 때 |
-| 스윙 컴포넌트, 메뉴, 팝업 다이얼로그 (`JOptionPane`) | 10장 (`JOptionPane` 421~423쪽) | | 설정 화면, 메뉴바. 단서 팝업을 `JOptionPane`으로 하면 교재 범위 안 |
+| 스윙 컴포넌트, 메뉴, 팝업 다이얼로그 (`JOptionPane`) | 10장 (`JOptionPane` 421~423쪽) | | 설정 화면, 메뉴바. 단서 팝업은 `JOptionPane` 대신 게임 화면 위에 겹쳐 그렸다 (열려 있는 동안 이동을 막고, 단서마다 모양을 바꾸려고) |
 | `Graphics`, 도형, 이미지 그리기(`drawImage`), `repaint()` | 11장 (이미지 451~453쪽) | 있음 (`paintComponent`) | 렌더링, 미니맵, 메뉴 배경 그림 |
 | `Thread` | 12장 | 있음 | 게임 루프는 `javax.swing.Timer`로 했다 (아래 자습 표). `Runnable`(12장의 스레드 작업 인터페이스)은 `GameWindow`가 `GamePanel`에 "엔딩 때 할 일"을 넘기는 데 쓴다 |
 | 입출력 스트림, `File` | 13장 | | 맵 파일 읽기의 기본 개념 |
@@ -69,10 +69,12 @@
 | `enableInputMethods(false)` | `GamePanel` | 한글 입력기가 켜져 있어도 원래 키 코드가 오게 한다 | 없음 (빼면 한글 모드에서 키가 안 먹을 수 있음) |
 | `StandardCharsets.UTF_8` | `Floor.load`, `Script.load` | 인코딩 이름 오타를 컴파일러가 잡는다. 한글 리소스 파일이 깨지지 않게 한다 | 문자열 `"UTF-8"` (13장) |
 | `FocusAdapter` | `GamePanel` | 다른 창으로 가면 모든 키를 뗀 것으로 처리한다 (계속 걷는 버그 방지). 어댑터 원리는 9.4와 같다 | `FocusListener`를 직접 구현 |
-| `Graphics2D`, `GradientPaint`, `RenderingHints` | `ui/Menu` 배경, `GamePanel` 단서 상자 글자 | `Graphics`를 확장판으로 바꿔 그라데이션과 안티앨리어싱만 쓴다. `Menu`에서 쓰는 줄은 네 줄이고 PR #25 설명에 한 줄씩 적었다. 단서 상자는 글자 안티앨리어싱 한 줄 | 기본 `Graphics`의 `fillRect` (그라데이션 포기), 글자는 가장자리가 각진 채로 |
-| `FontMetrics` (`stringWidth`, `getHeight`, `getAscent`) (교재 쪽수 확인 전) | `GamePanel` 단서 상자, `ui/Exit` 제목 | 지금 글꼴로 글자가 몇 픽셀인지 잰다. 단서 문장을 상자 폭에 맞게 줄바꿈하고, 글자를 가운데·오른쪽에 맞춘다 | 글자 수로 어림잡기 (한글·영어 폭이 달라서 어긋남) |
+| `Graphics2D`, `GradientPaint`, `RenderingHints`, `rotate`·`getTransform`·`setTransform` | `ui/Menu` 배경, `ui/Clue` 단서 팝업 | `Graphics`를 확장판으로 바꿔 그라데이션, 안티앨리어싱, 기울여 그리기만 쓴다. `Menu`에서 쓰는 줄은 네 줄이고 PR #25 설명에 한 줄씩 적었다. `Clue`는 종이를 살짝 기울였다가(`rotate`) 원래대로 되돌린다(`setTransform`) | 기본 `Graphics`의 `fillRect` (그라데이션 포기), 글자는 가장자리가 각진 채로 |
+| `FontMetrics` (`stringWidth`, `getHeight`, `getAscent`) (교재 쪽수 확인 전) | `ui/Clue` 단서 팝업·화면 아래 안내, `ui/Exit` 제목 | 지금 글꼴로 글자가 몇 픽셀인지 잰다. 단서 문장을 상자 폭에 맞게 줄바꿈하고, 글자를 가운데·오른쪽에 맞춘다 | 글자 수로 어림잡기 (한글·영어 폭이 달라서 어긋남) |
 | `Dimension`, `setPreferredSize`, `pack()` (교재 쪽수 확인 전) | `GameWindow`, `UiPreview` | 창 **안쪽**을 정확히 1280×720으로 만든다. `setSize`는 제목 표시줄·테두리까지 포함한 크기라 안쪽이 작아져 화면이 찌그러졌다 | `setSize(1280, 720)` (안쪽이 약 1264×681) |
 | `String`의 `indexOf`, `substring`, `startsWith`, `isEmpty` (교재 쪽수 확인 전) | `Script` | `ID=문장`을 첫 `=` 기준으로 자른다. `split("=")`은 문장 안의 `=`까지 잘라서 쓰지 않는다 | 없음 |
+| `Font.createFont`, `deriveFont` (교재 쪽수 확인 전) | `ui/Clue` | 리소스의 글꼴 파일(`.ttf`, `.otf`)을 읽어 크기만 바꿔 쓴다. 자바 기본 이름 `SansSerif`는 PC 글꼴로 대신 그려서 한글이 깨질 수 있다 ([위키](../wiki/java-code.md)) | `new Font("SansSerif", ...)` (한글 깨질 수 있음) |
+| `Polygon`, `fillPolygon` (교재 쪽수 확인 전) | `ui/Clue` 찢어진 종이 | 점 여러 개를 이어 삐뚤빼뚤한 가장자리를 그린다 | `fillRect` (반듯한 종이) |
 | `JSlider`, `ChangeListener` | `ui/Settings` | 음량·감도를 끌어서 고른다. 쓰는 법이 `JButton` + 리스너(10장)와 같다 | `JComboBox`로 단계 고르기 (10.9) |
 
 ### 자습 (수업 밖)
@@ -85,6 +87,7 @@
 | `BufferedImage` | 찾아보기에 없음. 11.4는 이미지 그리기만. 내부 해상도로 그린 뒤 늘리는 방식은 레이캐스팅 자습에 포함해서 센다 |
 | `getResourceAsStream` | 찾아보기에 없음. 13장은 `File`, `FileReader` 방식. 우리는 exe 배포 때문에 리소스 방식이 필요하다 ([README.md](../../README.md)). 스트림 읽기 개념은 13장 |
 | `java.awt.Robot`, `java.util.prefs` | 마우스 시점과 감도 저장 (레이캐스팅 자습의 일부로 센다) |
+| JUnit (`@Test`, `assertTrue`) | 교재에 없음. 맵 파일이 깨지지 않았는지 `./gradlew test`로 확인하는 데만 쓴다 (`FloorTest`). 게임 코드에는 들어가지 않는다 |
 
 네트워크(14장)는 멀티플레이를 하지 않아서 쓰지 않는다.
 
