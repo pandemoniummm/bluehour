@@ -141,7 +141,7 @@
 | 면 방향 구분 | 가로 벽과 세로 벽을 다른 밝기로 | `ySide` 값으로 밝기 0.7 | `shade` | side shading |
 | 거리 음영과 안개 | 멀수록 안개색에 섞임 | 검은색으로 어둡히지 않고 안개색(`FOG`)과 섞어서 지평선과 이어 붙임 | `shade`, `mix` | distance fog, linear interpolation |
 | 회전 | 방향과 평면을 같은 각도로 돌림 | 회전 행렬 (cos, sin) | `rotate` | rotation matrix 2D |
-| 내부 해상도 | 작게 그리고 늘려서 표시 | 640×360 `BufferedImage`에 그린 뒤 2배로 `drawImage`. 광선 수가 가로 픽셀 수라 성능 문제를 줄임 | `frame`, `SCALE` | render at low resolution, BufferedImage |
+| 내부 해상도 | 작게 그리고 늘려서 표시 | 처음에는 640×360에 그려 2배로 `drawImage`했다. 늘리면 비스듬한 벽 윗선의 계단이 커 보여서 지금은 창과 같은 1280×720으로 그린다. 광선 수가 가로 픽셀 수라 느리면 다시 줄인다 | `frame`, `SCALE` | render at low resolution, BufferedImage |
 
 ## 4. 마우스 시점
 

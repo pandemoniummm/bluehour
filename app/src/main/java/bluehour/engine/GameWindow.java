@@ -18,7 +18,7 @@ import javax.swing.JPanel;
 public class GameWindow extends JFrame {
     // #region 상수
     // 창 안쪽(그림이 그려지는 곳) 크기. 제목 표시줄과 테두리는 pack()이 더한다.
-    // 렌더러의 640×360을 딱 2배로 늘리는 크기라 화면이 찌그러지지 않는다
+    // 렌더러 해상도(1280×720)와 같은 16:9 크기라 화면이 찌그러지지 않는다
     private static final int WINDOW_WIDTH = 1280;
     private static final int WINDOW_HEIGHT = 720;
 

@@ -11,14 +11,14 @@ import java.awt.image.BufferedImage;
  * 1인칭 화면을 그린다 (레이캐스팅). World를 읽기만 하고, 그린 그림(BufferedImage)을 GamePanel에 넘긴다.
  *
  * 한 프레임에 하는 일 (render 안의 [1]~[5] 표시와 같다)
- *   [1] 천장·바닥: 도화지 위·아래 절반을 두 색으로 칠한다
+ *   [1] 천장·바닥: 가운데(먼 곳)에서 위·아래 끝(가까운 곳)으로 한 줄씩, 거리에 따라 어둡게 칠한다
  *   [2] 광선 방향: 화면 세로줄 x마다 부채꼴 안 위치(cameraX)를 구하고 광선 방향을 정한다
  *   [3] DDA 준비: 출발 칸(mapX/Y), 경계선 사이 간격(deltaDist), 어느 쪽으로 가나(step),
  *       첫 경계선까지 남은 길이(sideDist)
  *   [4] DDA: 더 가까운 경계선부터 한 칸씩 넘으며 벽 칸을 찾는다
- *   [5] 벽 그리기: 벽까지 수직 거리 → 벽 높이(화면 높이 / 거리) → 세로선 한 줄 칠하기
+ *   [5] 벽 그리기: 벽까지 수직 거리 → 벽 높이(화면 높이 × 배율 / 거리) → 거리에 따라 어둡게 → 세로선 한 줄 칠하기
  *
- * [2]~[5]는 세로줄 640개마다 반복한다. 플레이어는 움직이지 않고 계산만 한다.
+ * [2]~[5]는 세로줄(RENDER_WIDTH개)마다 반복한다. 플레이어는 움직이지 않고 계산만 한다.
  *
  * 참고: Lode Vandevenne의 레이캐스팅 튜토리얼 https://lodev.org/cgtutor/raycasting.html
  *      (DDA 방법과 변수 이름 deltaDist, sideDist, perpWallDist를 여기서 따왔다)
@@ -26,17 +26,26 @@ import java.awt.image.BufferedImage;
  */
 public class RaycastRenderer {
     // #region 해상도
-    // 내부 해상도. 연산량을 줄이기 위해 작게 그리고 GamePanel이 2배로 늘려 붙인다.
-    private static final int RENDER_WIDTH = 640;
-    private static final int RENDER_HEIGHT = 360;
+    // 내부 해상도. 창 안쪽 크기(1280×720)와 같게 그려 GamePanel이 늘리지 않고 그대로 붙인다.
+    // 작게 그려 늘리면 비스듬한 벽 윗선의 계단이 크게 보여서 창 크기에 맞췄다.
+    // 움직일 때 끊기면 960×540처럼 줄인다 (GamePanel이 창 크기로 늘려 붙인다)
+    private static final int RENDER_WIDTH = 1280;
+    private static final int RENDER_HEIGHT = 720;
+    // #endregion
+
+    // #region 벽 높이와 거리 어둡게
+    // 1.0 = 벽 높이가 화면 높이 ÷ 거리 그대로. 키울수록 층고가 높아 보인다 (넓은 방이 납작해 보이지 않게)
+    private static final double WALL_HEIGHT_SCALE = 2.0;
+    private static final double FOG_DISTANCE = 10.0; // 이 거리(칸)쯤에서 가장 어두워진다
+    private static final double MIN_BRIGHTNESS = 0.2; // 아무리 멀어도 이만큼은 보인다 (0이면 완전 검정)
     // #endregion
 
     // #region 색
     // 화면 색 (헥스코드: 디자인 툴에서 그대로 복사해 #만 0x로 바꾼다)
-    private static final Color CEILING_COLOR = new Color(0x1A1E2A); // 어두운 남색
-    private static final Color FLOOR_COLOR = new Color(0x282828); // 어두운 회색
-    private static final Color WALL_COLOR = new Color(0x8A8F99); // 세로선 벽 (밝음)
-    private static final Color WALL_DARK_COLOR = new Color(0x5C616B); // 가로선 벽 (어두움)
+    private static final Color CEILING_COLOR = new Color(0x3A404D); // 푸른 회색 (벽보다 조금 어둡게, 바닥보다 밝게)
+    private static final Color FLOOR_COLOR = new Color(0x23262D); // 푸른 기 도는 짙은 회색
+    private static final Color WALL_COLOR = new Color(0x7C8493); // 세로선 벽 (밝음)
+    private static final Color WALL_DARK_COLOR = new Color(0x535A68); // 가로선 벽 (어두움)
     private static final Color DOOR_COLOR = new Color(0x7A5C3E); // 세로선 문 (밝음)
     private static final Color DOOR_DARK_COLOR = new Color(0x523D29); // 가로선 문 (어두움)
     private static final Color ELEVATOR_COLOR = new Color(0x9C8A4E); // 세로선 엘리베이터 (밝음)
@@ -55,7 +64,7 @@ public class RaycastRenderer {
     private static final Color LOCKED_DOOR_DARK_COLOR = new Color(0x463F54); // 가로선 잠긴 문 (어두움)
     // #endregion
 
-    // 화면을 그릴 도화지 한 장 (640×360). render()가 매 프레임 이 위에 덮어 그린다.
+    // 화면을 그릴 도화지 한 장 (RENDER_WIDTH × RENDER_HEIGHT). render()가 매 프레임 이 위에 덮어 그린다.
     // 프레임마다 new로 새로 만들지 않는 이유: 1초에 60장씩 생기고 버려져서
     // 자바가 치우는 동안(GC) 화면이 끊길 수 있다.
     // TYPE_INT_RGB: 점마다 빨강·초록·파랑만 저장 (투명도 없음. 투명도가 필요하면 ARGB)
@@ -67,16 +76,20 @@ public class RaycastRenderer {
         // 도화지(frame)에 그릴 그래픽 컨텍스트를 빌려온다
         Graphics g = frame.getGraphics();
 
-        // [1] 천장·바닥. 위쪽 절반(천장)
-        g.setColor(CEILING_COLOR);
-        g.fillRect(0, 0, RENDER_WIDTH, RENDER_HEIGHT / 2);
-
-        // 아래쪽 절반(바닥)
-        g.setColor(FLOOR_COLOR);
-        g.fillRect(0, RENDER_HEIGHT / 2, RENDER_WIDTH, RENDER_HEIGHT / 2);
+        // [1] 천장·바닥. 가운데(먼 곳)에서 위·아래 끝(가까운 곳)으로 한 줄씩 칠한다.
+        // 줄마다 그 줄에 보이는 바닥까지 거리를 구해 벽과 같은 공식으로 어둡게 한다
+        int half = RENDER_HEIGHT / 2;
+        for (int row = 1; row <= half; row++) { // row: 가운데에서 몇 줄 떨어졌나 (0이면 거리가 무한대라 1부터)
+            double rowDist = WALL_HEIGHT_SCALE * RENDER_HEIGHT / (2.0 * row);
+            double light = brightness(rowDist);
+            g.setColor(darken(FLOOR_COLOR, light));
+            g.fillRect(0, half + row - 1, RENDER_WIDTH, 1); // 가운데 아래쪽 = 바닥
+            g.setColor(darken(CEILING_COLOR, light));
+            g.fillRect(0, half - row, RENDER_WIDTH, 1); // 가운데 위쪽 = 천장 (바닥과 대칭)
+        }
 
         // 세로줄마다 광선을 쏴서 벽을 그린다 (레이캐스팅)
-        // 640줄 모두 같은 값이라 반복문 밖에서 한 번만 꺼낸다
+        // 세로줄 전부 같은 값이라 반복문 밖에서 한 번만 꺼낸다
         // pos: 플레이어 위치, dir: 바라보는 방향, plane: 시야를 양옆으로 펼치는 카메라 평면 (자세한 건 Player)
         Player player = world.getPlayer();
         double posX = player.getPosX();
@@ -89,7 +102,7 @@ public class RaycastRenderer {
         // 벽인지 물어볼 맵
         Floor floor = world.getFloor();
 
-        // 화면 세로줄 x마다 광선 하나 (매 프레임 640개). 플레이어는 움직이지 않고 계산만 한다
+        // 화면 세로줄 x마다 광선 하나 (매 프레임 RENDER_WIDTH개). 플레이어는 움직이지 않고 계산만 한다
         for (int x = 0; x < RENDER_WIDTH; x++) {
             // [2] 광선 방향
             // 이 픽셀 줄(x)이 부채꼴 시야 범위에서 어디쯤인지 -1~+1로 바꾼다
@@ -183,14 +196,16 @@ public class RaycastRenderer {
                 perpWallDist = sideDistY - deltaDistY;
             }
 
-            // 벽 높이 = 화면 높이 ÷ 거리 (가까우면 크게, 멀면 작게). 화면 가운데를 기준으로 위아래 반씩.
+            // 벽 높이 = 화면 높이 × 배율 ÷ 거리 (가까우면 크게, 멀면 작게). 화면 가운데를 기준으로 위아래 반씩.
             // 벽이 아주 가까우면 화면보다 커지지만 fillRect가 도화지 밖은 알아서 잘라 낸다
-            int lineHeight = (int) (RENDER_HEIGHT / perpWallDist);
+            int lineHeight = (int) (WALL_HEIGHT_SCALE * RENDER_HEIGHT / perpWallDist);
             int drawStart = RENDER_HEIGHT / 2 - lineHeight / 2;
 
             // 광선이 멈춘 칸(mapX, mapY)의 종류에 맞는 색을 고른 뒤, 이 세로줄 x 하나만 가로 1픽셀로 칠한다.
             // setColor는 붓에 물감만 묻히고, 실제로 칠하는 건 fillRect다 (둘은 항상 붙어 다닌다)
-            g.setColor(wallColor(floor, mapX, mapY, hitVerticalLine));
+            // 멀수록 어둡게. 바닥·천장([1])과 같은 brightness()를 써서 같은 거리면 같은 밝기다
+            double light = brightness(perpWallDist);
+            g.setColor(darken(wallColor(floor, mapX, mapY, hitVerticalLine), light));
             g.fillRect(x, drawStart, 1, lineHeight);
         }
 
@@ -221,5 +236,20 @@ public class RaycastRenderer {
         } else {
             return hitVerticalLine ? WALL_COLOR : WALL_DARK_COLOR;
         }
+    }
+
+    // 거리(칸)에 따른 밝기 0~1. 거리 0이면 1(원래 색), FOG_DISTANCE로 갈수록 어두워지고
+    // MIN_BRIGHTNESS 밑으로는 안 내려간다. 벽과 바닥·천장이 이 메서드 하나를 같이 써서
+    // 안개 공식을 바꾸면 둘이 같이 바뀐다 (따로 쓰면 하나만 고쳤을 때 이음새가 생긴다)
+    private static double brightness(double distance) {
+        return Math.max(MIN_BRIGHTNESS, 1.0 - distance / FOG_DISTANCE);
+    }
+
+    // 색의 빨강·초록·파랑에 같은 비율(0~1)을 곱해 어둡게 한다
+    private static Color darken(Color c, double brightness) {
+        return new Color(
+                (int) (c.getRed() * brightness),
+                (int) (c.getGreen() * brightness),
+                (int) (c.getBlue() * brightness));
     }
 }
