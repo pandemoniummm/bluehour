@@ -12,17 +12,22 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-// 단서 팝업 그리기 담당. 어두운 막 위에 단서 종류에 맞는 모양(찢어진 종이, 칠판, 인쇄된 종이, 단말기 화면)을 놓고 글을 그린다.
-// 문장은 이 클래스 안에 쓰지 않는다. 부르는 쪽(GamePanel)이 paint()에 단서 ID와 문장, 안내 문구를 넘긴다.
-// 모양(STYLE_ 상수)과 글꼴은 따로 정한다
+/**
+ * 단서 팝업 그리기 담당. 어두운 막 위에 단서 종류에 맞는 모양(찢어진 종이, 칠판, 인쇄된 종이, 단말기 화면)을 놓고 글을 그린다.
+ * 문장은 이 클래스 안에 쓰지 않는다. 부르는 쪽(GamePanel)이 paint()에 단서 ID와 문장, 안내 문구를 넘긴다.
+ * 모양(STYLE_ 상수)과 글꼴은 따로 정한다
+ */
 public class Clue {
 
+    // #region 모양 종류
     // 단서가 놓이는 모양 네 가지. 숫자 자체에는 뜻이 없고, 서로 다르기만 하면 된다
     private static final int STYLE_TORN = 0; // 찢어진 종이
     private static final int STYLE_CHALKBOARD = 1; // 칠판
     private static final int STYLE_PRINTED = 2; // 인쇄된 종이
     private static final int STYLE_TERMINAL = 3; // 단말기 화면
+    // #endregion
 
+    // #region 색
     private static final Color DIM = new Color(0, 0, 0, 170); // 뒤 화면을 가리는 막
     private static final Color PAPER_LIGHT = new Color(240, 231, 205); // 찢어진 종이 밝은 쪽
     private static final Color PAPER_DARK = new Color(205, 188, 150); // 찢어진 종이 어두운 쪽(바랜 색)
@@ -53,7 +58,9 @@ public class Clue {
     private static final Color SCANLINE = new Color(0, 0, 0, 70); // 단말기 주사선
     private static final Color TERMINAL_GLOW = new Color(120, 255, 160, 60); // 단말기 글자 빛번짐
     private static final Color SCREEN_EDGE_GLOW = new Color(120, 255, 160, 70); // 단말기 화면 윤곽
+    // #endregion
 
+    // #region 크기와 위치
     private static final int BOX_WIDTH = 640; // 종이/칠판/화면 폭 (높이는 줄 수에 맞춘다)
     private static final int PADDING = 48; // 안쪽 여백
     private static final int LINE_HEIGHT = 46; // 줄 간격
@@ -110,7 +117,9 @@ public class Clue {
     private static final int SMUDGE_ROWS = 5; // 다음 타원은 칠판 높이의 1/5만큼 아래
     private static final int SMUDGE_WIDTH = 320;
     private static final int SMUDGE_HEIGHT = 46;
+    // #endregion
 
+    // #region 글꼴과 단서별 모양
     // 글꼴 파일 세 개. 모두 SIL OFL 1.1이고, 라이선스는 같은 폴더의 *-OFL.txt
     private static final String HANDWRITTEN_FONT_PATH = "/font/EastSeaDokdo-Regular.ttf"; // 손글씨
     private static final String PRINTED_FONT_PATH = "/font/NotoSerifKR-Regular.otf"; // 인쇄물(명조)
@@ -146,6 +155,8 @@ public class Clue {
                     TERMINAL_FONT_PATH,
                     HINT_FONT_SIZE,
                     new Font("SansSerif", Font.PLAIN, HINT_FONT_SIZE));
+
+    // #endregion
 
     // 글꼴 파일을 읽어 size 크기로 만든다. 파일이 없거나 깨졌으면 fallback을 쓴다 (게임이 멈추지 않게).
     // createFont: 파일을 글꼴로 읽는다 (크기 1). deriveFont: 같은 글꼴로 크기만 바꾼다.
@@ -191,8 +202,10 @@ public class Clue {
         return false;
     }
 
-    // 단서를 그린다. 게임 화면 위에 맨 마지막으로 불러야 맨 위에 보인다.
-    // id로 모양과 글꼴이 정해진다. text는 대본의 문장, hint는 닫기 안내 문구
+    /**
+     * 단서를 그린다. 게임 화면 위에 맨 마지막으로 불러야 맨 위에 보인다.
+     * id로 모양과 글꼴이 정해진다. text는 대본의 문장, hint는 닫기 안내 문구
+     */
     public void paint(Graphics2D g, int width, int height, String id, String text, String hint) {
         int style = styleOf(id);
         Font font = fontOf(id, style);
@@ -271,9 +284,11 @@ public class Clue {
         }
     }
 
-    // 화면 아래 가운데에 짧은 조작 안내 한 줄을 그린다 ("E 키로 상호작용").
-    // 닫기 안내와 같은 글꼴·색을 다시 쓴다. 문장은 부르는 쪽(GamePanel)이 대본에서 꺼내 넘긴다.
-    // 단서와 상관없는 안내지만 글꼴이 여기 있어서 같이 둔다 (나중에 화면 덮개를 쪼갤 때 뗀다)
+    /**
+     * 화면 아래 가운데에 짧은 조작 안내 한 줄을 그린다 ("E 키로 상호작용").
+     * 닫기 안내와 같은 글꼴·색을 다시 쓴다. 문장은 부르는 쪽(GamePanel)이 대본에서 꺼내 넘긴다.
+     * 단서와 상관없는 안내지만 글꼴이 여기 있어서 같이 둔다 (나중에 화면 덮개를 쪼갤 때 뗀다)
+     */
     public void paintPrompt(Graphics2D g, int width, int height, String text) {
         // paint를 거치지 않고 따로 불리니 여기서도 글자를 부드럽게 켠다
         g.setRenderingHint(

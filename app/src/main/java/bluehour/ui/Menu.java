@@ -15,6 +15,7 @@ import javax.swing.SwingConstants;
 
 public class Menu extends JPanel {
 
+    // #region 크기와 위치
     // 버튼
     private static final int BUTTON_WIDTH = 220;
     private static final int BUTTON_HEIGHT = 50;
@@ -54,7 +55,9 @@ public class Menu extends JPanel {
     private static final int LEFT_WINDOW_BOTTOM_ROW = 45;
     private static final int RIGHT_WINDOW_TOP_ROW = 120;
     private static final int RIGHT_WINDOW_BOTTOM_ROW = 85;
+    // #endregion
 
+    // #region 색
     // 색 (r, g, b) 또는 (r, g, b, 투명도). 투명도는 0 = 완전 투명, 255 = 불투명
     private static final Color SUBTITLE_COLOR = new Color(180, 190, 205);
     private static final Color SKY_TOP_COLOR = new Color(70, 140, 230);
@@ -70,10 +73,14 @@ public class Menu extends JPanel {
     private static final Color BUTTON_COLOR = new Color(128, 128, 128, 110);
     private static final Color BUTTON_HOVER_COLOR = new Color(160, 160, 160, 150);
     private static final Color BUTTON_PRESSED_COLOR = new Color(90, 90, 90, 170);
+    // #endregion
 
+    // #region 버튼
     private final JButton startButton;
     private final JButton settingsButton;
     private final JButton exitButton;
+
+    // #endregion
 
     public Menu(int width, int height) {
         setLayout(null); // 자동배치를 끄고 좌표로 직접 배치
@@ -111,7 +118,7 @@ public class Menu extends JPanel {
         add(exitButton);
     }
 
-    // 패널이 화면에 그려질때마다 호출된다.
+    /** 패널이 화면에 그려질때마다 호출된다. */
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
@@ -201,7 +208,7 @@ public class Menu extends JPanel {
         g2.dispose();
     }
 
-    // 반투명 배경을 직접 그리는 버튼
+    /** 반투명 배경을 직접 그리는 버튼 */
     public static JButton createButton(String text) {
         JButton button =
                 new JButton(text) {
@@ -230,7 +237,7 @@ public class Menu extends JPanel {
         return button;
     }
 
-    // 버튼 글자, 폰트, 테두리, 포커스 등 공통 스타일을 적용한다.
+    /** 버튼 글자, 폰트, 테두리, 포커스 등 공통 스타일을 적용한다. */
     public static void decorateButton(JButton button) {
         if (button == null) {
             return;

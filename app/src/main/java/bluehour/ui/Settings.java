@@ -9,10 +9,13 @@ import javax.swing.JPanel;
 import javax.swing.JSlider;
 import javax.swing.SwingConstants;
 
-// 설정 화면. 전체 음량, 배경음, 효과음, 감도를 슬라이더로 조절한다.
-// 이 클래스는 값을 들고 있기만 한다. 값을 실제로 쓰는 곳(사운드 재생, 회전 속도)은 GamePanel 등이 getter로 읽는다.
+/**
+ * 설정 화면. 전체 음량, 배경음, 효과음, 감도를 슬라이더로 조절한다.
+ * 이 클래스는 값을 들고 있기만 한다. 값을 실제로 쓰는 곳(사운드 재생, 회전 속도)은 GamePanel 등이 getter로 읽는다.
+ */
 public class Settings extends JPanel {
 
+    // #region 슬라이더 범위
     // 슬라이더 범위와 기본값 (0~100)
     private static final int VOLUME_MIN = 0;
     private static final int VOLUME_MAX = 100;
@@ -23,7 +26,9 @@ public class Settings extends JPanel {
     private static final int SENSITIVITY_MIN = 1;
     private static final int SENSITIVITY_MAX = 100;
     public static final int SENSITIVITY_DEFAULT = 50;
+    // #endregion
 
+    // #region 화면 배치
     // 화면 배치
     private static final Color BACKGROUND = new Color(8, 15, 28);
     private static final int TITLE_HEIGHT = 70;
@@ -38,12 +43,16 @@ public class Settings extends JPanel {
     private static final int BUTTON_WIDTH = 220;
     private static final int BUTTON_HEIGHT = 50;
     private static final Font ROW_FONT = new Font("SansSerif", Font.BOLD, 18);
+    // #endregion
 
+    // #region 부품
     private final JSlider masterSlider;
     private final JSlider bgmSlider;
     private final JSlider sfxSlider;
     private final JSlider sensitivitySlider;
     private final JButton backButton;
+
+    // #endregion
 
     public Settings(int width, int height) {
         setLayout(null);
