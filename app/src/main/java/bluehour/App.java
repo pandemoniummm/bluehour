@@ -8,8 +8,10 @@ import java.io.IOException;
 public class App {
     private static final String SCRIPT_PATH = "/script/script.txt"; // 대본 리소스 파일
 
-    // throws IOException: World가 맵 파일을, Script가 대본 파일을 못 읽으면
-    // 여기까지 올라와 시작할 때 멈춘다
+    /**
+     * throws IOException: World가 맵 파일을, Script가 대본 파일을 못 읽으면
+     * 여기까지 올라와 시작할 때 멈춘다
+     */
     public static void main(String[] args) throws IOException {
         // 게임 상태 만들기 (층 맵 파일은 World가 전부 읽는다)
         World world = new World();

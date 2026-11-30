@@ -8,9 +8,10 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 
-// ESC를 눌렀을 때 게임 화면 위에 덮어 보여 주는 일시정지 화면. 로직은 GamePanel이 연결한다.
+/** ESC를 눌렀을 때 게임 화면 위에 덮어 보여 주는 일시정지 화면. 로직은 GamePanel이 연결한다. */
 public class Pause extends JPanel {
 
+    // #region 상수
     // 게임 화면이 비쳐 보이도록 알파가 있는 어두운 막
     private static final Color SHADE = new Color(0, 0, 0, 160);
     private static final int BUTTON_WIDTH = 220;
@@ -19,10 +20,14 @@ public class Pause extends JPanel {
     private static final int TITLE_HEIGHT = 70;
     private static final int TITLE_FONT_SIZE = 50;
     private static final int TITLE_BUTTON_GAP = 30;
+    // #endregion
 
+    // #region 버튼
     private final JButton resumeButton;
     private final JButton settingsButton;
     private final JButton exitButton;
+
+    // #endregion
 
     public Pause(int width, int height) {
         setLayout(null); // 자동배치를 끄고 좌표로 직접 배치
@@ -62,7 +67,7 @@ public class Pause extends JPanel {
         return button;
     }
 
-    // 패널이 그려질 때마다 호출 (뒤 어두운 막 담당)
+    /** 패널이 그려질 때마다 호출 (뒤 어두운 막 담당) */
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);

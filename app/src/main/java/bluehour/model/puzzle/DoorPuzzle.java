@@ -1,6 +1,6 @@
 package bluehour.model.puzzle;
 
-// 문 앞 사칙연산 퍼즐. 두 수와 연산자로 문제를 내고 정답을 맞히면 풀린다.
+/** 문 앞 사칙연산 퍼즐. 두 수와 연산자로 문제를 내고 정답을 맞히면 풀린다. */
 public class DoorPuzzle extends Puzzle {
     private final int left;
     private final int right;
@@ -43,8 +43,10 @@ public class DoorPuzzle extends Puzzle {
         }
     }
 
-    // 외부에서 정답 확인용
-    // 맞으면 풀린 상태로 바꾸고 true 반환
+    /**
+     * 외부에서 정답 확인용
+     * 맞으면 풀린 상태로 바꾸고 true 반환
+     */
     public boolean checkAnswer(int answer) {
         boolean correct = compute() == answer;
         if (correct) {

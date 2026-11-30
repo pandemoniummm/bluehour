@@ -11,9 +11,12 @@ import java.awt.Dimension;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 
-// 메인 게임 창. GameWindow는 JFrame 창 정의와 화면 전환만, 안의 내용물은 각 화면 패널이 그린다.
-// 메뉴를 먼저 보여 주고, START를 누르면 게임 화면으로 바꿔 게임 루프를 켠다.
+/**
+ * 메인 게임 창. GameWindow는 JFrame 창 정의와 화면 전환만, 안의 내용물은 각 화면 패널이 그린다.
+ * 메뉴를 먼저 보여 주고, START를 누르면 게임 화면으로 바꿔 게임 루프를 켠다.
+ */
 public class GameWindow extends JFrame {
+    // #region 상수
     // 창 안쪽(그림이 그려지는 곳) 크기. 제목 표시줄과 테두리는 pack()이 더한다.
     // 렌더러의 640×360을 딱 2배로 늘리는 크기라 화면이 찌그러지지 않는다
     private static final int WINDOW_WIDTH = 1280;
@@ -25,7 +28,9 @@ public class GameWindow extends JFrame {
     private static final String SETTINGS_CARD = "settings";
     private static final String EXIT_CARD = "exit";
     private static final String ENDING_CARD = "ending";
+    // #endregion
 
+    // #region 화면 전환
     // CardLayout: 화면 여러 장을 겹쳐 두고 이름으로 한 장만 보여 주는 배치관리자 (교재 8.4, 335쪽)
     // show()로 카드를 바꿀 때 다시 써야 해서 필드로 저장한다
     private final CardLayout cards;
@@ -34,7 +39,9 @@ public class GameWindow extends JFrame {
     // startGame()에서 루프를 켜기 위해 저장 (add(new GamePanel())로 바로 넘기면 다시 꺼낼 수 없다)
     private final GamePanel panel;
 
-    // World와 Script는 App이 만들어 넘긴다. 창은 그걸 패널에 전달만 한다
+    // #endregion
+
+    /** World와 Script는 App이 만들어 넘긴다. 창은 그걸 패널에 전달만 한다 */
     public GameWindow(World world, Script script) {
         super("BLUE HOUR");
         setDefaultCloseOperation(EXIT_ON_CLOSE);

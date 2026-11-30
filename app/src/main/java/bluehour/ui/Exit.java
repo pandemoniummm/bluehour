@@ -10,11 +10,14 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 
-// 종료 확인 화면. 게임 화면 위에 덮어서 보여 주는 판이다(Pause와 같은 방식).
-// 메뉴의 EXIT와 일시정지의 EXIT가 같이 쓰고, 생성할 때 넘기는 문구만 다르다.
-// Yes/No를 눌렀을 때 할 일은 부르는 쪽(GameWindow, GamePanel)이 getter로 버튼을 꺼내 붙인다.
+/**
+ * 종료 확인 화면. 게임 화면 위에 덮어서 보여 주는 판이다(Pause와 같은 방식).
+ * 메뉴의 EXIT와 일시정지의 EXIT가 같이 쓰고, 생성할 때 넘기는 문구만 다르다.
+ * Yes/No를 눌렀을 때 할 일은 부르는 쪽(GameWindow, GamePanel)이 getter로 버튼을 꺼내 붙인다.
+ */
 public class Exit extends JPanel {
 
+    // #region 상수
     // 부르는 쪽이 생성자에 넘기는 문구
     public static final String QUIT_GAME_MESSAGE = "게임을 종료하시겠습니까?";
     public static final String TO_MAIN_MENU_MESSAGE = "메인메뉴 화면으로 나가시겠습니까?";
@@ -38,11 +41,15 @@ public class Exit extends JPanel {
     private static final int BUTTON_TOP_GAP = 12; // 문구 아래 ~ 버튼 위 여백
 
     private static final Font TITLE_FONT = new Font("SansSerif", Font.PLAIN, TITLE_FONT_SIZE);
+    // #endregion
 
+    // #region 부품
     private final int boxX; // 가운데 상자의 왼쪽 위 좌표 (paintComponent에서도 씀)
     private final int boxY;
     private final JButton yesButton;
     private final JButton noButton;
+
+    // #endregion
 
     public Exit(int width, int height, String message) {
         setLayout(null);

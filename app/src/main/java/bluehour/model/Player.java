@@ -1,14 +1,19 @@
 package bluehour.model;
 
-// 플레이어의 위치와 바라보는 방향. 이동(벽 충돌 포함)과 회전을 한다.
-// 키보드인지 마우스인지는 모른다. "앞으로 얼마나", "몇 라디안"만 받는다 (입력 해석은 World가 한다).
+/**
+ * 플레이어의 위치와 바라보는 방향. 이동(벽 충돌 포함)과 회전을 한다.
+ * 키보드인지 마우스인지는 모른다. "앞으로 얼마나", "몇 라디안"만 받는다 (입력 해석은 World가 한다).
+ */
 public class Player {
+    // #region 상수
     // 속도를 초 단위로 두고 이동량을 속도 × dt로 계산해서, 컴퓨터 속도(FPS)와 상관없이 같은 속도로 걷는다
     private static final double MOVE_SPEED = 3.0; // 초당 칸
 
     // 방향 길이 1에 평면 반쪽 길이 0.66 -> 한쪽 약 33도, 합쳐서 시야각 약 66도
     private static final double FOV_PLANE = 0.66; // 카메라 평면 길이
+    // #endregion
 
+    // #region 위치와 방향
     // 위치. 칸 단위 실수라서 칸 사이를 부드럽게 움직인다 (15.5 = 15번 칸 한가운데)
     // 필드 이름이 x가 아니라 posX인 이유: checkstyle이 한 글자 필드 이름을 막는다 (지역 변수·매개변수는 허용)
     private double posX;
@@ -21,7 +26,9 @@ public class Player {
     private double planeX;
     private double planeY;
 
-    // 위치만 받는다. 칸 번호를 칸 중앙 좌표로 바꾸는 일(+0.5)은 만드는 쪽(World)이 한다
+    // #endregion
+
+    /** 위치만 받는다. 칸 번호를 칸 중앙 좌표로 바꾸는 일(+0.5)은 만드는 쪽(World)이 한다 */
     public Player(double x, double y) {
         posX = x;
         posY = y;
@@ -60,9 +67,11 @@ public class Player {
         return planeY;
     }
 
-    // 앞뒤·좌우로 움직인다. 벽이면 그 방향으로는 움직이지 않는다.
-    // forward: 앞 +1, 뒤 -1, 정지 0 / strafe: 오른쪽 +1, 왼쪽 -1, 정지 0
-    // dt: 지난 프레임부터 흐른 시간(초)
+    /**
+     * 앞뒤·좌우로 움직인다. 벽이면 그 방향으로는 움직이지 않는다.
+     * forward: 앞 +1, 뒤 -1, 정지 0 / strafe: 오른쪽 +1, 왼쪽 -1, 정지 0
+     * dt: 지난 프레임부터 흐른 시간(초)
+     */
     public void move(double forward, double strafe, double dt, Floor floor) {
         // step: 한 프레임에 갈 거리
         double step = MOVE_SPEED * dt;
@@ -87,9 +96,11 @@ public class Player {
         }
     }
 
-    // angle만큼 시야를 돌린다. 방향과 평면을 같이 돌려야 화면이 찌그러지지 않음.
-    // angle은 radian, +는 오른쪽, -는 왼쪽
-    // 각도만 받는 이유: 키보드(누른 시간 × 속도)와 마우스(움직인 거리 × 감도)는 각도 계산이 달라서 입력 쪽(World)이 계산한다
+    /**
+     * angle만큼 시야를 돌린다. 방향과 평면을 같이 돌려야 화면이 찌그러지지 않음.
+     * angle은 radian, +는 오른쪽, -는 왼쪽
+     * 각도만 받는 이유: 키보드(누른 시간 × 속도)와 마우스(움직인 거리 × 감도)는 각도 계산이 달라서 입력 쪽(World)이 계산한다
+     */
     public void rotate(double angle) {
         // 방향과 평면에 같은 값을 쓰므로 한 번만 구한다 (Math.sin/cos는 라디안을 받음)
         double cos = Math.cos(angle);

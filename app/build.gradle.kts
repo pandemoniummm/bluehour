@@ -52,7 +52,9 @@ tasks.named<Test>("test") {
 
 spotless {
     java {
-        googleJavaFormat().aosp()
+        // formatJavadoc(false): Javadoc(/** */) 줄바꿈을 손으로 쓴 그대로 둔다.
+        // 켜 두면 줄을 합쳐 다시 자르는데, 한글을 한 칸으로 세서 화면에서는 100칸을 훨씬 넘어 보인다
+        googleJavaFormat().aosp().formatJavadoc(false)
         removeUnusedImports()
         trimTrailingWhitespace()
         endWithNewline()

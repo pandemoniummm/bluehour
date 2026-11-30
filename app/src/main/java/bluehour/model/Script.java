@@ -10,17 +10,21 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-// 대본 파일(script.txt)의 ID=문장을 읽어 두고, ID로 문장을 꺼내 준다.
-// 문장은 코드에 쓰지 않는다는 원칙(design.md 2번)을 위한 클래스
+/**
+ * 대본 파일(script.txt)의 ID=문장을 읽어 두고, ID로 문장을 꺼내 준다.
+ * 문장은 코드에 쓰지 않는다는 원칙(design.md 2번)을 위한 클래스
+ */
 public class Script {
+    // #region 상수
     private static final String COMMENT = "#";
     private static final char SEPARATOR = '=';
     private static final int NOT_FOUND = -1; // indexOf가 글자를 못 찾았을 때 돌려주는 값
+    // #endregion
 
     // ID -> 문장 표. 생성자에서 한 번 채우고 get()으로 꺼내기만 한다
     private final Map<String, String> lines = new HashMap<>();
 
-    // 리소스 파일을 줄 목록으로 읽어 Script를 만든다. 파일이 없으면 IOException
+    /** 리소스 파일을 줄 목록으로 읽어 Script를 만든다. 파일이 없으면 IOException */
     public static Script load(String resourcePath) throws IOException {
         InputStream in = Script.class.getResourceAsStream(resourcePath);
         // 파일이 없으면 null이 오므로 직접 예외를 던진다
@@ -61,9 +65,11 @@ public class Script {
         }
     }
 
-    // id에 해당하는 문장을 돌려준다.
-    // 없는 ID면 null 대신 눈에 띄는 글자를 돌려준다: null은 화면에 그릴 때 게임을 멈추게 하고,
-    // 이렇게 하면 게임은 계속 돌면서 화면에서 어떤 ID가 틀렸는지 바로 보인다
+    /**
+     * id에 해당하는 문장을 돌려준다.
+     * 없는 ID면 null 대신 눈에 띄는 글자를 돌려준다: null은 화면에 그릴 때 게임을 멈추게 하고,
+     * 이렇게 하면 게임은 계속 돌면서 화면에서 어떤 ID가 틀렸는지 바로 보인다
+     */
     public String get(String id) {
         if (lines.containsKey(id)) {
             return lines.get(id);
