@@ -137,8 +137,13 @@ public class Clue {
                     new Font("Monospaced", Font.PLAIN, TERMINAL_FONT_SIZE));
     private static final Font HANDWRITTEN_FONT =
             loadFont(HANDWRITTEN_FONT_PATH, FONT_SIZE, PRINTED_FONT);
-    // 닫기 안내는 단서 문서가 아니라 게임 안내라서 메뉴 부제목과 같은 기본 글꼴
-    private static final Font HINT_FONT = new Font("SansSerif", Font.PLAIN, HINT_FONT_SIZE);
+    // 닫기 안내는 단서 문서가 아니라 게임 안내라서 단말기와 같은 Pretendard(고딕)를 작게 쓴다.
+    // 자바 기본 글꼴 "SansSerif"는 PC에 있는 글꼴로 대신 그려서, 윈도우에서 "닫" 같은 한글이 깨졌다
+    private static final Font HINT_FONT =
+            loadFont(
+                    TERMINAL_FONT_PATH,
+                    HINT_FONT_SIZE,
+                    new Font("SansSerif", Font.PLAIN, HINT_FONT_SIZE));
 
     // 글꼴 파일을 읽어 size 크기로 만든다. 파일이 없거나 깨졌으면 fallback을 쓴다 (게임이 멈추지 않게).
     // createFont: 파일을 글꼴로 읽는다 (크기 1). deriveFont: 같은 글꼴로 크기만 바꾼다.
