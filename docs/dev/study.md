@@ -51,7 +51,7 @@
 | --- | --- | --- |
 | `enum` | 찾아보기에 없음 | 문자·정수 상수 (`Floor`의 `WALL = '#'`처럼) |
 | `JDialog` | 325쪽에 스윙 컨테이너 이름으로만 나옴 | `JOptionPane` (10.11), 또는 화면 위에 `JPanel`을 겹쳐 그리기 |
-| `record`, 값을 돌려주는 `switch` 식, 텍스트 블록, **`instanceof` 패턴** (`e instanceof ClueFound c`) | 없음 (샘플 코드가 쓴 최신 문법). `switch`는 `case 값:` + `break`만 나옴 (81쪽) | 일반 클래스, `if`-`else`, 문자열 `+`, 고전 `instanceof` + 형변환. **프로젝트 코드에서는 이걸로 다시 짠다** |
+| 값을 돌려주는 `switch` 식, 텍스트 블록, **`instanceof` 패턴** (`e instanceof ClueFound c`) | 없음 (샘플 코드가 쓴 최신 문법). `switch`는 `case 값:` + `break`만 나옴 (81쪽) | `if`-`else`, 문자열 `+`, 고전 `instanceof` + 형변환. **프로젝트 코드에서는 이걸로 다시 짠다** |
 
 아직 교재에서 확인하지 않은 것: `Collections.shuffle` (쓰게 되면 7장 본문에서 확인)
 
@@ -76,6 +76,7 @@
 | `Font.createFont`, `deriveFont` (교재 쪽수 확인 전) | `ui/Clue` | 리소스의 글꼴 파일(`.ttf`, `.otf`)을 읽어 크기만 바꿔 쓴다. 자바 기본 이름 `SansSerif`는 PC 글꼴로 대신 그려서 한글이 깨질 수 있다 ([위키](../wiki/java-code.md)) | `new Font("SansSerif", ...)` (한글 깨질 수 있음) |
 | `Polygon`, `fillPolygon` (교재 쪽수 확인 전) | `ui/Clue` 찢어진 종이 | 점 여러 개를 이어 삐뚤빼뚤한 가장자리를 그린다 | `fillRect` (반듯한 종이) |
 | `JSlider`, `ChangeListener` | `ui/Settings` | 음량·감도를 끌어서 고른다. 쓰는 법이 `JButton` + 리스너(10장)와 같다 | `JComboBox`로 단계 고르기 (10.9) |
+| `record` (Java 16+) | `ui/EndingArt`의 `Palette` | 값만 담는 클래스를 한 줄로 만든다. 괄호 안 값이 전부 `final` 필드가 되고, 그 값을 다 받는 생성자와 `p.skyTop()` 같은 꺼내는 메서드가 자동으로 생긴다. 만든 뒤에는 값을 못 바꿔서 정해 둔 색 묶음에 맞다. 값이 25개라 손으로 쓰면 길고 틀리기 쉽다 | 일반 클래스 (`final` 필드 + 생성자 + 꺼내는 메서드) |
 
 ### 자습 (수업 밖)
 
