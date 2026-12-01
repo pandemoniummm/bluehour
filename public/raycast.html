@@ -4,6 +4,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>DDA 광선 실험실</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -190,6 +192,31 @@ ol.log .n { color: var(--muted); text-align: right; }
   h1 { font-size: 25px; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+
+/* 폰·좁은 화면: 1인칭 화면을 맨 위, 지도를 바로 아래에 붙여 한 화면에 같이 보이게 하고,
+   이동·회전 버튼은 화면 아래에 고정한다 (버튼 누를 때마다 스크롤하지 않게) */
+.pad { display: none; }
+@media (max-width: 920px) {
+  .col { display: contents; }
+  .bench { gap: 14px; }
+  .panel-view { order: 1; }
+  .panel-map { order: 2; }
+  .panel-steps { order: 3; }
+  .panel-move { order: 4; }
+  .panel-move .row { display: none; } /* 같은 버튼이 아래 막대에 있다 */
+  .pad {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+    padding: 10px max(12px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+    background: color-mix(in srgb, var(--surface) 90%, transparent);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    border-top: 1px solid var(--line);
+  }
+  .pad button { min-height: 50px; font-size: 15px; font-weight: 600; }
+  .wrap { padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
+}
+/* 손가락으로 쓰는 기기에는 키보드 안내를 숨긴다 (누르는 방법 안내만 남긴다) */
+@media (pointer: coarse) { .keys .key { display: none; } }
 </style>
 </head>
 <body>
@@ -202,16 +229,16 @@ ol.log .n { color: var(--muted); text-align: right; }
     <p class="lede" style="margin-top: 8px">DDA 방법과 변수 이름(<code>deltaDist</code>, <code>sideDist</code>, <code>perpWallDist</code>)은 <a href="https://lodev.org/cgtutor/raycasting.html" target="_blank" rel="noopener noreferrer" style="color: var(--accent); font-weight: 600; text-underline-offset: 3px">Lode Vandevenne의 레이캐스팅 튜토리얼(영어)</a>에서 따왔어요. 원리를 더 자세히 보려면 원문을 읽어 보세요.</p>
     <p class="lede" style="font-size: 13px; opacity: 0.7">설명용 시뮬레이터 (AI 제작)</p>
     <div class="keys">
-      <span><kbd>←</kbd> <kbd>→</kbd> 돌기</span>
-      <span><kbd>W</kbd> <kbd>S</kbd> 앞뒤</span>
-      <span><kbd>A</kbd> <kbd>D</kbd> 옆걸음</span>
+      <span class="key"><kbd>←</kbd> <kbd>→</kbd> 돌기</span>
+      <span class="key"><kbd>W</kbd> <kbd>S</kbd> 앞뒤</span>
+      <span class="key"><kbd>A</kbd> <kbd>D</kbd> 옆걸음</span>
       <span>지도나 1인칭 화면을 누르면 그 방향의 줄을 골라요</span>
     </div>
   </header>
 
   <section class="bench" aria-label="실험 도구">
     <div class="col">
-      <div class="panel">
+      <div class="panel panel-map">
         <div class="panel-head">
           <h2>위에서 본 지도</h2>
           <div class="row" role="group" aria-label="지도 보기">
@@ -232,7 +259,7 @@ ol.log .n { color: var(--muted); text-align: right; }
         <p class="note">x는 오른쪽으로, y는 <b>아래로</b> 커져요 (맵 파일의 줄 번호). 그래서 위쪽을 보는 방향이 <code>(0, -1)</code>이에요.</p>
       </div>
 
-      <div class="panel">
+      <div class="panel panel-move">
         <div class="panel-head">
           <h2>플레이어 움직이기</h2>
           <span class="sub mono" id="poseText"></span>
@@ -255,7 +282,7 @@ ol.log .n { color: var(--muted); text-align: right; }
     </div>
 
     <div class="col">
-      <div class="panel">
+      <div class="panel panel-view">
         <div class="panel-head">
           <h2>1인칭 화면 <span class="sub mono">640 × 360</span></h2>
           <button id="fish" aria-pressed="false">광선 길이로 그려 보기 (어안)</button>
@@ -275,7 +302,7 @@ ol.log .n { color: var(--muted); text-align: right; }
         <p class="note" id="fishNote" hidden>지금은 일부러 틀린 거리(광선의 실제 길이)로 그렸어요. 평평한 벽이 가장자리에서 휘어 보이죠. 버튼을 다시 누르면 <code>perpWallDist</code>로 돌아가요.</p>
       </div>
 
-      <div class="panel">
+      <div class="panel panel-steps">
         <div class="panel-head">
           <h2>한 걸음씩 따라가기</h2>
           <span class="counter" id="counter"></span>
@@ -290,6 +317,14 @@ ol.log .n { color: var(--muted); text-align: right; }
       </div>
     </div>
   </section>
+
+  <!-- 폰에서 화면 아래에 고정되는 이동·회전 버튼. 위 '플레이어 움직이기'의 버튼을 대신 누른다 -->
+  <nav class="pad" aria-label="플레이어 움직이기">
+    <button type="button" data-press="rotL">↺ 왼쪽</button>
+    <button type="button" data-press="mvW">▲ 앞</button>
+    <button type="button" data-press="mvS">▼ 뒤</button>
+    <button type="button" data-press="rotR">오른쪽 ↻</button>
+  </nav>
 
   <section class="panel" aria-labelledby="varsTitle">
     <div class="panel-head">
@@ -970,6 +1005,10 @@ else                        { sideDistY += deltaDistY; mapY += stepY; side = 1; 
   $("stLast").addEventListener("click", () => { k = ray.steps.length; drawAll(); });
 
   $("rotL").addEventListener("click", () => { rotate(-Math.PI / 12); playerChanged(); });
+  // 폰 아래 막대의 버튼은 같은 이름의 버튼을 대신 누른다
+  document.querySelectorAll("[data-press]").forEach((b) => {
+    b.addEventListener("click", () => $(b.dataset.press).click());
+  });
   $("rotR").addEventListener("click", () => { rotate(Math.PI / 12); playerChanged(); });
   $("rot90").addEventListener("click", () => { rotate(Math.PI / 2); playerChanged(); });
   $("reset").addEventListener("click", () => { resetPlayer(); playerChanged(); });
