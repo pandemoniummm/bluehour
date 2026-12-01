@@ -1,6 +1,13 @@
 # BLUE HOUR 효과음 출처
-# 형식: 파일명 | 출처 링크 (직접 녹음이면 "직접 녹음") | 라이선스 | 만든 사람
+# 형식: 파일명 | 출처 링크 (직접 녹음이면 "직접 녹음") | 라이선스 | 만든 사람 | 바꾼 것
 # 규칙은 저장소 루트 README의 "효과음 넣을 때"
-#
-# 예시
-# door_open.wav | https://freesound.org/... | CC0 | 만든 사람 이름
+# 전부 WAV, 16비트, 44.1kHz, 모노로 다시 내보냈다
+
+ambient_building.wav | https://freesound.org/people/richwise/sounds/456207/ | CC0 | richwise | 아래 yawfle 소리와 섞어 30초로
+ambient_building.wav | https://freesound.org/people/yawfle/sounds/19849/ | CC0 | yawfle | 위 richwise 소리와 섞음
+door_open.wav | https://freesound.org/people/pagancow/sounds/15419/ | CC0 | pagancow | 끝에 짧은 페이드
+keycard_beep.wav | https://freesound.org/people/IENBA/sounds/828202/ | CC0 | IENBA | 삑 두 번만 남기고 사이 간격 줄임, 10dB 키움
+elevator_ding.wav | https://freesound.org/people/tonmayster/sounds/685111/ | CC0 | tonmayster | 음을 올리고(약 1.15배) 낡은 스피커처럼 찌그러뜨림
+paper_rustle.wav | https://freesound.org/people/Valenspire/sounds/699356/ | CC0 | Valenspire | 끝에 짧은 페이드
+radio_static.wav | https://freesound.org/people/relwin/sounds/397083/ | CC0 | relwin | 무전 누름·뗌 소리로 씀
+radio_static.wav | https://freesound.org/people/xperseai/sounds/752492/ | CC0 | xperseai | 뒤에 깔리는 잡음으로 섞음
