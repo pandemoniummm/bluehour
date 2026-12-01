@@ -12,7 +12,9 @@ import java.awt.geom.AffineTransform;
 // 좌표는 모두 1280×720 기준. 사각형 배열은 {x, y, 너비, 높이}
 final class EndingArt {
 
-    // 정문 풍경 한 장에 쓰는 색 묶음. record는 값만 담는 클래스를 짧게 만드는 문법 (Java 16+)
+    // 정문 풍경 한 장에 쓰는 색 묶음. record는 값만 담는 클래스를 짧게 만드는 문법 (Java 16+).
+    // 괄호 안 값이 전부 final 필드가 되고, 그 값을 다 받는 생성자와 p.skyTop() 같은 꺼내는 메서드가 자동으로 생긴다.
+    // 교재 밖 문법이지만 값 25개짜리 생성자와 메서드를 손으로 쓰면 길고 틀리기 쉬워서 허용했다 (study.md "허용")
     record Palette(
             Color skyTop,
             Color skyMid,

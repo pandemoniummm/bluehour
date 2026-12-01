@@ -64,13 +64,15 @@ public class GameWindow extends JFrame {
         // (따로 만들어서 No를 누르면 메뉴가 아니라 게임(일시정지)으로 돌아갈 수 있다)
         Exit exitToMenu = new Exit(WINDOW_WIDTH, WINDOW_HEIGHT, Exit.TO_MAIN_MENU_MESSAGE);
         Pause pause = new Pause(WINDOW_WIDTH, WINDOW_HEIGHT); // 일시정지 화면(민지). GamePanel 위에 얹는다
-        EndingScreen ending = new EndingScreen(script); // 엔딩 화면(민지). 대본에서 엔딩 문장을 읽는다
 
         // 람다 안에서 cards, root를 사용하므로 둘을 먼저 만든 다음 panel을 만든다
         // panel을 먼저 만들면 컴파일 에러 발생.
         // 컴파일러는 람다를 만드는 줄에서 final 필드 값 유무를 확인한다.
         cards = new CardLayout();
         root = new JPanel(cards);
+        // 엔딩 화면(민지). 대본에서 엔딩 문장을 읽는다
+        // 엔딩이 끝나면(THE END 뒤) 메뉴 카드로. 카드 이름으로 부르니 카드 넣는 순서와 상관없다
+        EndingScreen ending = new EndingScreen(script, () -> cards.show(root, MENU_CARD));
 
         // 엔딩 때 할 일을 넘긴다.
         // GamePanel 생성자의 마지막 인자가 Runnable이므로 람다가 Runnable이 되고

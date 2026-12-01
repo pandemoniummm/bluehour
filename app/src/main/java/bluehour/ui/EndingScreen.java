@@ -1,9 +1,7 @@
 package bluehour.ui;
 
 import bluehour.model.Script;
-import java.awt.CardLayout;
 import java.awt.Color;
-import java.awt.Container;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
@@ -115,6 +113,7 @@ public class EndingScreen extends JPanel {
     private final String exposeNews;
     private final String exposeLine;
 
+    private final Runnable onFinished; // THE END가 끝나면 할 일 (GameWindow가 넘겨준다)
     private final Timer timer;
 
     // 화면 상태. 바꾸는 곳은 onTick과 키 입력뿐이고, paintComponent는 읽기만 한다
@@ -123,8 +122,11 @@ public class EndingScreen extends JPanel {
     private int darkUntilY; // 창문 아래 끝이 이 높이 이하(더 위)면 꺼진 색 (위층부터 꺼진다)
     private int selected; // 고른 선택지
 
-    /** 대본에서 엔딩 문장을 읽어 두고, Timer와 키 입력을 준비한다. 연출은 화면이 보일 때 시작한다. */
-    public EndingScreen(Script script) {
+    /**
+     * 대본에서 엔딩 문장을 읽어 두고, Timer와 키 입력을 준비한다. 연출은 화면이 보일 때 시작한다.
+     * THE END가 끝나면 onFinished를 부른다. 어디로 갈지는 부르는 쪽(GameWindow)이 정한다.
+     */
+    public EndingScreen(Script script, Runnable onFinished) {
         broadcast = script.get(BROADCAST_ID);
         question = script.get(CHOICE_ID);
         options = new String[] {script.get(CHOICE_COMPANY_ID), script.get(CHOICE_EXPOSE_ID)};
@@ -132,6 +134,7 @@ public class EndingScreen extends JPanel {
         nextDay = script.get(NEXTDAY_ID);
         exposeNews = script.get(EXPOSE_NEWS_ID);
         exposeLine = script.get(EXPOSE_ID);
+        this.onFinished = onFinished;
 
         // TICK_MILLIS마다 onTick을 부른다
         timer = new Timer(TICK_MILLIS, e -> onTick());
@@ -197,15 +200,11 @@ public class EndingScreen extends JPanel {
         repaint();
     }
 
-    // 메뉴 화면으로 돌아간다. 엔딩 화면을 담은 부모(GameWindow의 root)는 CardLayout이고
-    // 메뉴가 처음 넣은 카드라서 first()로 메뉴를 보여 준다 (GameWindow를 고치지 않고 돌아가는 방법).
-    // UiPreview처럼 부모가 CardLayout이 아니면 아무것도 하지 않고 THE END에 머문다
+    // 엔딩이 끝났다고 창(GameWindow)에 알린다. 이 화면은 다음에 어디로 갈지 모르고,
+    // 넘겨받은 onFinished가 정한다 (게임에서는 메뉴 카드, UiPreview에서는 콘솔에 한 줄)
     // TODO(미결): 메뉴에서 START를 다시 누르면 World가 처음부터 시작하는지 지환·량현과 확인하기
     private void returnToMenu() {
-        Container parent = getParent();
-        if (parent != null && parent.getLayout() instanceof CardLayout cards) {
-            cards.first(parent);
-        }
+        onFinished.run(); // 어디로 갈지는 GameWindow가 정한다
     }
 
     // 공통 장면에서 마지막 층이 꺼지는 때: 시작 + 가장 높은 창문부터 도로까지 내려가는 횟수
