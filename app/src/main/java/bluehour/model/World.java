@@ -36,6 +36,8 @@ public class World {
 
     // 카드키를 대고 나서 잠긴 문이 실제로 열리기까지 걸리는 시간(초). 그동안 화면은 카드키 삑삑 소리를 낸다
     private static final double UNLOCK_DELAY = 0.65;
+
+    private static final double DEFAULT_TURN_SENSITIVITY = 1.0; // 감도 보통 = 배율 1
     // #endregion
 
     // #region 게임 상태
@@ -65,6 +67,9 @@ public class World {
     private double unlockTimeLeft;
 
     // #endregion
+
+    // 회전 감도 배율. 게임 상태가 아니라 설정 값이라 reset()에서 되돌리지 않는다 (엔딩 뒤에도 유지)
+    private double turnSensitivity = DEFAULT_TURN_SENSITIVITY;
 
     /**
      * 층 맵 파일을 전부 읽어 두고, 첫 층(1층) 시작 칸 한가운데에 플레이어를 세운다.
@@ -189,7 +194,7 @@ public class World {
         player.move(forward, strafe, dt, floor);
         // 회전은 각도를 넘긴다: 방향 × 초당 회전 속도 × 흐른 시간
         // 여기서 곱하는 이유: 나중에 붙일 마우스 회전은 dt를 안 곱해서(움직인 거리 × 감도) 계산이 다르다
-        player.rotate(turn * TURN_SPEED * dt);
+        player.rotate(turn * TURN_SPEED * dt * turnSensitivity);
 
         if (interactPressed) {
             interact();
@@ -290,5 +295,10 @@ public class World {
             return;
         }
         openClueId = ids[number - 1];
+    }
+
+    /** 회전 감도 배율. 1.0이 보통, 2.0이면 두 배 빠르게. 설정 BACK에서 GameWindow가 부른다 */
+    public void setTurnSensitivity(double multiplier) {
+        turnSensitivity = multiplier;
     }
 }

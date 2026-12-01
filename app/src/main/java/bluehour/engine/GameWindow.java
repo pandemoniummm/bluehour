@@ -61,7 +61,7 @@ public class GameWindow extends JFrame {
         setResizable(false);
 
         // 아래 화면들은 카드로 넣고 버튼을 연결하는 데만 쓰고 생성자 밖에서는 안 쓰니 지역 변수로 둔다
-        // (감도·볼륨 값을 게임에 넘길 때 settings를 필드로 올린다)
+        // (감도 값은 설정의 BACK 버튼 람다에서 바로 World에 넘겨서 settings도 지역 변수로 충분하다)
         Menu menu = new Menu(WINDOW_WIDTH, WINDOW_HEIGHT);
         Settings settings = new Settings(WINDOW_WIDTH, WINDOW_HEIGHT);
         // 종료 확인 화면(민지). 세 번째 인자는 띄울 문구
@@ -155,6 +155,9 @@ public class GameWindow extends JFrame {
         settings.getBackButton()
                 .addActionListener(
                         e -> {
+                            world.setTurnSensitivity(
+                                    (double) settings.getSensitivity()
+                                            / Settings.SENSITIVITY_DEFAULT);
                             cards.show(root, settingsBackCard);
                             // 게임으로 돌아갈 때 ESC가 먹게 포커스를 가져온다. 메뉴로 갈 때는 아무 일 없음
                             panel.requestFocusInWindow();
