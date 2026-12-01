@@ -34,17 +34,20 @@ final class EndingArt {
             Color lampLight,
             Color redLight,
             Color redReflection,
-            Color lampReflection) {}
+            Color lampReflection,
+            double treeFade, // 나무색을 본관 색 쪽으로 섞는 비율 (0이면 원래 색, 클수록 건물과 비슷)
+            boolean verticalSky) {} // true면 하늘이 아래(지평선)에서 위로 어두워지고, false면 비스듬히
 
     private static final Color NONE = new Color(0, 0, 0, 0); // 완전히 투명 (반사 없음)
 
     // #region 색 묶음
-    // 공통 엔딩: 파랗게 밝아오는 새벽. 창문은 처음에 전부 켜져 있다
+    // 공통 엔딩: 파랗게 밝아오는 새벽. 하늘은 지평선 쪽이 밝은 하늘색, 위로 갈수록 짙은 남색.
+    // 창문은 처음에 전부 켜져 있다
     static final Palette DAWN =
             new Palette(
-                    new Color(0x090F2A),
-                    new Color(0x1C2A55),
-                    new Color(0x4A4C7C),
+                    new Color(0x070D26),
+                    new Color(0x1E3566),
+                    new Color(0x7FA6D0),
                     new Color(0x171C2E),
                     new Color(0x262C42),
                     new Color(240, 200, 130),
@@ -62,7 +65,9 @@ final class EndingArt {
                     new Color(210, 225, 255),
                     new Color(255, 60, 70),
                     new Color(255, 60, 70, 70),
-                    new Color(210, 225, 255, 45));
+                    new Color(210, 225, 255, 45),
+                    0.25, // 새벽은 나무를 건물보다 조금 더 진하게
+                    true);
 
     // 회수 엔딩: 다음 날 흐린 아침. 아무 일 없었던 것처럼 회색이고 불은 꺼져 있다
     static final Palette MORNING =
@@ -87,7 +92,9 @@ final class EndingArt {
                     new Color(0x8F96A3), // 낮이라 가로등은 꺼짐
                     new Color(200, 80, 85),
                     NONE,
-                    NONE);
+                    NONE,
+                    0.25, // 아침도 나무를 건물보다 조금 더 진하게
+                    false);
 
     // 폭로 엔딩: 해 진 직후의 탁한 남회색. 정문은 닫히고 통제선이 쳐진다
     static final Palette CLOSED =
@@ -112,7 +119,9 @@ final class EndingArt {
                     new Color(170, 185, 215),
                     new Color(255, 60, 70),
                     new Color(255, 60, 70, 50),
-                    new Color(170, 185, 215, 30));
+                    new Color(170, 185, 215, 30),
+                    0.25, // 폭로 뉴스 장면도 나무를 건물보다 조금 더 진하게
+                    false);
     // #endregion
 
     // #region 화면
@@ -122,8 +131,12 @@ final class EndingArt {
     // #endregion
 
     // #region 하늘
-    // 시작점·끝점을 비스듬히 둬서 오른쪽 아래(지평선)가 더 밝다
+    // 비스듬한 하늘: 시작점·끝점을 비스듬히 둬서 오른쪽 아래(지평선)가 더 밝다.
+    // 세로 하늘: 시작점은 화면 위, 끝점은 지평선(ROAD_Y)이라 아래로 갈수록 밝다
     private static final float[] SKY_STOPS = {0f, 0.55f, 1f}; // 세 색이 놓이는 위치(0~1)
+    // 세로 하늘이 가장 밝아지는 높이. 지평선(ROAD_Y)은 정문과 건물에 가려서, 보이는 높이에서 밝아지게 올린다.
+    // 이보다 아래는 마지막 색(가장 밝은 하늘색) 그대로 칠해진다
+    private static final int SKY_BRIGHT_Y = 400;
     private static final float SKY_START_X = SCREEN_WIDTH * 0.3f;
     private static final float SKY_END_X = SCREEN_WIDTH * 0.7f;
     // #endregion
@@ -154,18 +167,27 @@ final class EndingArt {
 
     // #region 나무
     // 줄기는 사각형, 잎 덩어리는 {중심 x, 중심 y, 가로 반지름, 세로 반지름, 테두리 원 반지름}
+    // 가운데 나무는 정문 철문(x 440~500) 뒤에 서 있어서, 줄기 아래쪽이 철창 사이로 보인다
     private static final int[][] TRUNKS = {
-        {48, 200, 14, 350}, {556, 360, 10, 180}, {1236, 300, 12, 250}
+        {10, 200, 104, 350}, {450, 360, 40, 180}, {1212, 300, 48, 250}
     };
     private static final int[][] CROWNS = {
         {110, 110, 150, 120, 34},
         {250, 60, 90, 70, 26},
-        {520, 330, 95, 70, 24},
-        {640, 380, 70, 50, 20},
-        {830, 450, 60, 30, 16},
+        {430, 330, 95, 70, 24},
+        {550, 380, 70, 50, 20},
         {1235, 270, 80, 100, 26}
     };
     private static final int CROWN_BUMPS = 18; // 잎 덩어리 테두리에 두르는 원 개수
+    // 빛: 하늘에서 왼쪽 위로 들어온다고 보고, 잎 덩어리 왼쪽 위에 조금 밝은 덩어리를 한 겹 더 얹는다.
+    // 덮이지 않은 오른쪽 아래가 그대로 어두워서 그늘이 된다
+    // 나무가 건물보다 튀지 않게 나무색을 본관 색 쪽으로 섞는다. 섞는 비율은 장면마다 Palette.treeFade
+    private static final double LIGHT_MIX = 0.1; // 나무색에 하늘색을 섞는 비율 (밝은 면)
+    private static final double LIGHT_SCALE = 0.7; // 밝은 덩어리 크기 (원래 덩어리 대비)
+    private static final double LIGHT_SHIFT = 0.2; // 밝은 덩어리를 왼쪽 위로 옮기는 양 (반지름 대비)
+    private static final double TRUNK_LIGHT_MIX = 0.12; // 줄기 왼쪽 밝은 면
+    private static final int TRUNK_LIGHT_WIDTH = 12; // 줄기 왼쪽 밝은 면 너비
+    private static final int TRUNK_TAPER = 8; // 줄기 위쪽을 양옆으로 줄이는 양 (위로 갈수록 가늘게)
     // #endregion
 
     // #region 도로
@@ -293,7 +315,11 @@ final class EndingArt {
 
     private static void drawSky(Graphics2D g2, Palette p) {
         Color[] colors = {p.skyTop(), p.skyMid(), p.skyLow()};
-        g2.setPaint(new LinearGradientPaint(SKY_START_X, 0, SKY_END_X, ROAD_Y, SKY_STOPS, colors));
+        // 세로 하늘은 시작점과 끝점의 x를 같게 둬서 위아래로만 색이 바뀐다
+        float startX = p.verticalSky() ? 0 : SKY_START_X;
+        float endX = p.verticalSky() ? 0 : SKY_END_X;
+        float endY = p.verticalSky() ? SKY_BRIGHT_Y : ROAD_Y;
+        g2.setPaint(new LinearGradientPaint(startX, 0, endX, endY, SKY_STOPS, colors));
         g2.fillRect(0, 0, SCREEN_WIDTH, ROAD_Y);
     }
 
@@ -326,13 +352,49 @@ final class EndingArt {
     }
 
     private static void drawTrees(Graphics2D g2, Palette p) {
-        g2.setColor(p.tree());
-        for (int[] trunk : TRUNKS) {
-            fillRect(g2, trunk);
+        Color dark = mix(p.tree(), p.mainBuilding(), p.treeFade());
+        Color crownLight = mix(dark, p.skyMid(), LIGHT_MIX);
+        Color trunkLight = mix(dark, p.skyMid(), TRUNK_LIGHT_MIX);
+
+        // 줄기: 위가 조금 가는 사다리꼴 + 왼쪽에 밝은 면 한 줄
+        for (int[] t : TRUNKS) {
+            int x = t[0];
+            int y = t[1];
+            int w = t[2];
+            int h = t[3];
+            int[] xs = {x + TRUNK_TAPER, x + w - TRUNK_TAPER, x + w, x};
+            int[] ys = {y, y, y + h, y + h};
+            g2.setColor(dark);
+            g2.fillPolygon(xs, ys, xs.length);
+            g2.setColor(trunkLight);
+            g2.fillRect(x + TRUNK_TAPER, y, TRUNK_LIGHT_WIDTH, h);
         }
-        for (int[] crown : CROWNS) {
-            drawCrown(g2, crown[0], crown[1], crown[2], crown[3], crown[4]);
+
+        // 잎: 어두운 덩어리 전체를 먼저, 그 위에 왼쪽 위로 비킨 작은 밝은 덩어리
+        for (int[] c : CROWNS) {
+            g2.setColor(dark);
+            drawCrown(g2, c[0], c[1], c[2], c[3], c[4]);
         }
+        g2.setColor(crownLight);
+        for (int[] c : CROWNS) {
+            int cx = (int) (c[0] - c[2] * LIGHT_SHIFT);
+            int cy = (int) (c[1] - c[3] * LIGHT_SHIFT);
+            drawCrown(
+                    g2,
+                    cx,
+                    cy,
+                    (int) (c[2] * LIGHT_SCALE),
+                    (int) (c[3] * LIGHT_SCALE),
+                    (int) (c[4] * LIGHT_SCALE));
+        }
+    }
+
+    // 두 색을 t 비율로 섞는다 (t=0이면 a, t=1이면 b). 빨강·초록·파랑을 각각 섞는다
+    private static Color mix(Color a, Color b, double t) {
+        int r = (int) (a.getRed() + (b.getRed() - a.getRed()) * t);
+        int g = (int) (a.getGreen() + (b.getGreen() - a.getGreen()) * t);
+        int bl = (int) (a.getBlue() + (b.getBlue() - a.getBlue()) * t);
+        return new Color(r, g, bl);
     }
 
     // 잎 덩어리: 가운데 큰 타원 + 테두리를 따라 작은 원을 둘러 울퉁불퉁하게.
