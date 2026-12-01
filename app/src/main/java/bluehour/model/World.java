@@ -60,11 +60,25 @@ public class World {
      */
     public World() throws IOException {
         floors = new Floor[FLOOR_PATHS.length];
+        reset(); // 처음 시작과 다시 시작이 같은 일이라 reset 하나로 한다
+    }
+
+    /**
+     * 게임을 처음 상태로 되돌린다. 엔딩을 본 뒤 메뉴로 돌아갈 때 GameWindow가 부른다.
+     * 맵을 다시 읽는 이유: 열린 문과 주운 카드키는 각 층의 Floor 안에 기록돼 있어서, 위치만 되돌리면 문이 열린 채로 시작한다.
+     * floors는 final이라 배열은 그대로 두고 칸 안의 Floor만 새로 넣는다.
+     * throws IOException: 맵 파일을 못 읽으면 부른 쪽이 알 수 있게 그대로 올린다
+     */
+    public void reset() throws IOException {
         for (int i = 0; i < FLOOR_PATHS.length; i++) {
             floors[i] = Floor.load(FLOOR_PATHS[i]);
         }
         // 특정 층에서 바로 시작하려면 위 DEBUG_START_FLOOR만 바꾼다
         floorIndex = DEBUG_START_FLOOR;
+        keycards = 0;
+        openClueId = null;
+        wasInteract = false;
+        events.clear();
         // floorIndex 층(보통 0 = 1층)의 시작 칸에 선다
         placePlayerAtStart();
     }
