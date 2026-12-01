@@ -206,8 +206,11 @@ public class PrologueScreen extends JPanel {
     private final Timer waitTimer;
     private boolean captionVisible; // 무전 자막이 떠 있는지. paintComponent는 이 값만 읽는다
 
-    /** 대본에서 문장을 읽어 두고 키 입력을 준비한다. 끝나면(E나 스페이스) onFinished를 부른다. */
-    public PrologueScreen(Script script, Runnable onFinished) {
+    /**
+     * 대본에서 문장을 읽어 두고 키 입력을 준비한다. 끝나면(E나 스페이스) onFinished를 부른다.
+     * onCaption은 무전 자막이 뜨는 순간 한 번 부른다 (창이 무전 잡음 소리를 넘긴다. 이 화면은 소리를 모른다)
+     */
+    public PrologueScreen(Script script, Runnable onCaption, Runnable onFinished) {
         name = script.get(NAME_ID);
         radio = script.get(RADIO_ID);
         header = script.get(HEADER_ID);
@@ -220,6 +223,7 @@ public class PrologueScreen extends JPanel {
                         WAIT_MILLIS,
                         e -> {
                             captionVisible = true;
+                            onCaption.run(); // 자막과 같이 무전 "치직"
                             repaint();
                         });
         waitTimer.setRepeats(false);

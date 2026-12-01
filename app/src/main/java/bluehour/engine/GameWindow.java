@@ -94,9 +94,12 @@ public class GameWindow extends JFrame {
                             cards.show(root, MENU_CARD);
                         });
         // 프롤로그(민지). 새 게임일 때만 START 뒤에 보여 주고, E나 스페이스로 끝나면 게임을 켠다
+        // 두 번째 인자: 안 팀장 무전 자막이 뜰 때 무전 잡음. 화면(ui)이 소리(engine)를 몰라도 되게 창이 넘긴다
+        Sound radio = new Sound("/sounds/radio_static.wav");
         PrologueScreen prologue =
                 new PrologueScreen(
                         script,
+                        () -> radio.play(),
                         () -> {
                             newGame = false; // 한 번 본 뒤에는 메뉴로 나갔다 와도 바로 이어서
                             startGame();

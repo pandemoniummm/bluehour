@@ -30,6 +30,8 @@ public class GamePanel extends JPanel {
 
     private static final int FRAME_MS = 16; // 타이머 간격: 목표 약 60fps
     private static final double MAX_DT = 0.05; // 한 프레임 최대 0.05초(벽 뚫기 방지)
+    // 카드키로 잠긴 문을 열 때: 삑삑(0.4초쯤) 다음 잠깐 쉬고 문 소리. 동시에 나면 겹쳐서 뭉개진다
+    private static final int UNLOCK_DOOR_DELAY_MS = 650;
     // System.nanoTime()의 나노초를 초로 바꾸는 값. .0이 있어야 정수 나눗셈(소수점 버림)이 안 된다
     private static final double NANOS_PER_SECOND = 1_000_000_000.0;
 
@@ -66,6 +68,23 @@ public class GamePanel extends JPanel {
     // 비네트 그림. 처음 한 번만 만들고 매 프레임 덮기만 한다 (연출은 미리 만든 것을 보여 준다).
     // 맵이 아니라 화면(렌즈) 효과라 렌더러가 아니라 여기서 덮는다. 쌓는 순서도 여기서 정한다
     private final BufferedImage vignette = makeVignette(VIGNETTE_WIDTH, VIGNETTE_HEIGHT);
+    // #endregion
+
+    // #region 소리
+    // 처음에 다 읽어 둔다. 배경음은 루프가 도는 동안 반복, 효과음은 World 상태가 바뀐 순간 한 번
+    private final Sound ambient = new Sound("/sounds/ambient_building.wav");
+    private final Sound doorSound = new Sound("/sounds/door_open.wav");
+    private final Sound keycardSound = new Sound("/sounds/keycard_beep.wav");
+    private final Sound elevatorSound = new Sound("/sounds/elevator_ding.wav");
+    private final Sound paperSound = new Sound("/sounds/paper_rustle.wav");
+    // 지난 프레임의 World 상태. 이번 프레임과 달라졌으면 "방금 일어났다"로 보고 소리를 낸다.
+    // 이벤트 클래스를 새로 만들지 않고 화면 쪽에서만 비교해서, 로직은 소리를 몰라도 된다
+    private int lastFloorIndex;
+    private int lastDoorsOpened;
+    private int lastDoorsUnlocked;
+    private String lastClueId;
+    // 카드키 삑 뒤에 문 소리를 한 번만 늦게 내는 타이머 (setRepeats(false)라 한 번 울리고 끝)
+    private final Timer unlockDoorTimer;
     // #endregion
 
     // #region 게임 루프
@@ -127,11 +146,15 @@ public class GamePanel extends JPanel {
 
         // FRAME_MS마다 tick()을 부른다. ActionListener는 메서드가 하나라 람다로 짧게 쓴다
         timer = new Timer(FRAME_MS, e -> tick());
+        unlockDoorTimer = new Timer(UNLOCK_DOOR_DELAY_MS, e -> doorSound.play());
+        unlockDoorTimer.setRepeats(false);
     }
 
     /** 루프 시작. 창이 화면에 뜬 다음에 부른다 (포커스 요청은 창이 보여야 먹힌다) */
     public void start() {
         lastTime = System.nanoTime(); // 첫 프레임 dt의 기준점
+        rememberSoundState(); // 다시 시작(reset) 뒤에 층 번호가 바뀐 걸 "엘리베이터 탔다"로 착각하지 않게
+        ambient.loop();
         timer.start();
         requestFocusInWindow();
     }
@@ -139,6 +162,7 @@ public class GamePanel extends JPanel {
     /** 루프를 멈추고 일시정지 화면을 띄운다. ESC를 누르면 부른다 */
     public void pauseGame() {
         timer.stop(); // 엔딩 때와 같이 루프만 멈춘다. World 상태는 그대로 남는다
+        ambient.stop();
         input.clear(); // 누르던 키를 다 뗀 것으로. 안 하면 이어 할 때 혼자 걸어간다
         pause.setVisible(true);
     }
@@ -169,8 +193,36 @@ public class GamePanel extends JPanel {
         lastTime = now; // 빼먹으면 기준점이 그대로라 dt가 점점 커진다
         dt = Math.min(dt, MAX_DT); // 창 드래그 등으로 dt가 튀면 한 번에 멀리 가서 벽을 뚫으므로 자른다
         world.update(dt, input);
+        playSounds(); // 이번 프레임에 바뀐 상태가 있으면 효과음
         handleEvents(); // 로직이 이번 프레임에 남긴 이벤트를 바로 처리
         repaint(); // 그리기 요청만 한다. Swing이 곧 paintComponent를 부른다
+    }
+
+    // 지난 프레임과 비교해서 바뀐 것이 있으면 효과음을 한 번 낸다. 로직은 읽기만 한다
+    private void playSounds() {
+        if (world.getFloorIndex() != lastFloorIndex) {
+            elevatorSound.play(); // 층이 바뀜 = 엘리베이터를 탔다
+        }
+        if (world.getDoorsUnlocked() > lastDoorsUnlocked) {
+            // 카드키로 잠긴 문을 열었다: 삑삑 먼저, 문 소리는 UNLOCK_DOOR_DELAY_MS 뒤에
+            keycardSound.play();
+            unlockDoorTimer.restart();
+        } else if (world.getDoorsOpened() > lastDoorsOpened) {
+            doorSound.play(); // 일반 문은 바로 (잠긴 문도 열린 문 수가 늘어서 else로 나눈다)
+        }
+        // 단서가 없다가 생긴 순간만. 열려 있는 동안 매 프레임 울리지 않게 이전 값이 null인지 본다
+        if (lastClueId == null && world.getOpenClueId() != null) {
+            paperSound.play();
+        }
+        rememberSoundState();
+    }
+
+    // 지금 World 상태를 "지난 프레임 값"으로 저장한다
+    private void rememberSoundState() {
+        lastFloorIndex = world.getFloorIndex();
+        lastDoorsOpened = world.getDoorsOpened();
+        lastDoorsUnlocked = world.getDoorsUnlocked();
+        lastClueId = world.getOpenClueId();
     }
 
     // World가 이번 프레임에 남긴 이벤트를 처리한다.
@@ -181,6 +233,7 @@ public class GamePanel extends JPanel {
             // 이 이벤트가 엔딩이면 처리. 모르는 종류는 무시한다.
             if (event instanceof Ending) {
                 timer.stop(); // 게임 루프를 멈춘다 (엔딩 화면 뒤에서 게임이 계속 돌지 않게)
+                ambient.stop(); // 엔딩 연출은 배경음 없이 (마지막 방송 전 정적)
                 onEnding.run(); // 창이 넘겨준 일 실행 -> 엔딩 화면으로 바뀐다
             }
         }
