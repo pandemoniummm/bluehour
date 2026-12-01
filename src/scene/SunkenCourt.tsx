@@ -3,6 +3,7 @@ import { CanvasTexture, Color, DoubleSide } from 'three';
 import { BRICK_TINT, EMERGENCY, LEDGE_COLOR } from '@/constants';
 import { Boxes } from './Boxes';
 import type { Box } from './Boxes';
+import { GlowPool } from './GlowPool';
 import { makeTiledBox, useBrick, useConcrete } from './textures';
 
 type Vec = [number, number, number];
@@ -74,7 +75,8 @@ const SHUTTER_TINT = '#7A808C';
 const DOOR_COLOR = '#2A2F38';
 const TAPE_COLOR = '#A88A2C'; // 노란 출입금지 테이프 (밤이라 어둡게)
 const LEAK_GLOW = 0.9; // 틈으로 새는 붉은빛 (1 아래라 번지지 않는다)
-const LEAK_LIGHT = 3; // 벽 안쪽에서 틈으로 새어 나와 마당 바닥을 조금 물들이는 빛
+// 틈으로 새어 나와 마당 바닥을 조금 물들인 붉은빛 (진짜 조명 대신 바닥에 빛 그림)
+const LEAK_POOL = { size: 5, opacity: 0.3 };
 const LIT_BOOST = 1.6; // B1에 마우스를 올리거나 B1을 고르면 이만큼 밝게
 // #endregion
 
@@ -526,16 +528,15 @@ export function SunkenCourt({ lit }: SunkenCourtProps) {
           <meshBasicMaterial color={leakGlow} toneMapped={false} />
         </mesh>
       ))}
-      <pointLight
+      <GlowPool
         position={[
           (SHUTTERED_WINDOWS[0][0] + DOOR.x) / 2,
-          COURT.floor + 0.15,
-          DOOR.z - 0.3,
+          COURT.floor + 0.03,
+          DOOR.z + 1.2,
         ]}
+        size={LEAK_POOL.size}
         color={EMERGENCY}
-        intensity={LEAK_LIGHT * boost}
-        distance={6}
-        decay={2}
+        opacity={Math.min(1, LEAK_POOL.opacity * boost)}
       />
     </group>
   );

@@ -24,6 +24,7 @@ import {
 } from './basementTextures';
 import type { Box } from './Boxes';
 import { Boxes } from './Boxes';
+import { GlowPool } from './GlowPool';
 import { ScreenAnchor } from './ScreenAnchor';
 import type { MoveLabel } from './ScreenAnchor';
 import { COURT, DOOR } from './SunkenCourt';
@@ -222,8 +223,7 @@ const PANEL_GLOW = 0.7; // 켜진 형광등 판 (번지지 않게 1보다 작게
 const RED_LIGHT = 14; // 잠긴 문 위 비상등 빛 세기
 const TEAL_LIGHT = 2.5; // 입구에서 가까운 기둥과 랙을 어둡게 비추는 청록 그늘
 const TEAL = '#2A6878';
-const PANEL_LIGHT = 3; // 켜진 형광등 아래 고인 빛
-const CYAN_LIGHT = 1.5; // 잠긴 문 창에서 새는 빛
+const PANEL_POOL = { size: 4.5, opacity: 0.18 }; // 켜진 형광등 아래 바닥에 고인 빛
 // 땅속이라 바깥 하늘빛(Environment)이 비치면 안 된다. 실내 재질은 하늘 반사를 끈다
 const NO_SKY = 0;
 // #endregion
@@ -859,19 +859,12 @@ ${shader.vertexShader.replace('#include <begin_vertex>', DUST_SHADER)}`;
         distance={14}
         decay={1.5}
       />
-      <pointLight
-        position={[litPanel[0], ROOM.ceiling - 0.3, litPanel[2]]}
+      {/* 켜진 형광등 아래 바닥에 고인 빛 (진짜 조명 대신 빛 그림. 폰에서 조명 수를 줄인다) */}
+      <GlowPool
+        position={[litPanel[0], ROOM.floor + 0.03, litPanel[2]]}
+        size={PANEL_POOL.size}
         color={FLUORESCENT}
-        intensity={PANEL_LIGHT}
-        distance={6}
-        decay={2}
-      />
-      <pointLight
-        position={[door.panel[0], ROOM.floor + 1.5, door.panel[2] + 0.6]}
-        color={GLASS_LIT}
-        intensity={CYAN_LIGHT}
-        distance={2.5}
-        decay={2}
+        opacity={PANEL_POOL.opacity}
       />
       {/* 회색 먼지 안개와 떠 있는 먼지 알갱이 */}
       <Instances limit={parts.haze.length}>

@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Instance, Instances } from '@react-three/drei';
 import { Color } from 'three';
 import { LAMP_COLOR, TRIM_COLOR } from '@/constants';
+import { GlowPool } from './GlowPool';
 
 type Vec = [number, number, number];
 
@@ -12,8 +13,8 @@ const ARM_RISE = 0.2; // 팔이 위로 들린 각도(라디안)
 const HEAD_REACH = 1.25; // 기둥에서 등갓 가운데까지 거리
 const HEAD_TILT = 0.1; // 등갓 바깥쪽이 살짝 들린 각도(라디안)
 const GLOW = 6; // 1보다 크면 블룸으로 번진다
-const INTENSITY = 40;
-const REACH = 16; // 빛이 닿는 거리
+// 바닥에 고인 빛 (진짜 조명 대신. 폰에서 조명 하나하나가 화면 전체를 무겁게 한다)
+const POOL = { size: 10, opacity: 0.22 };
 // #endregion
 
 interface Part {
@@ -33,7 +34,7 @@ export function StreetLamps({ lamps }: { lamps: [number, number][] }) {
     const arms: Part[] = [];
     const heads: Part[] = [];
     const leds: Part[] = [];
-    const lights: Vec[] = [];
+    const pools: Vec[] = [];
     for (const [x, z] of lamps) {
       const toward = x < 0 ? 1 : -1;
       const headY = HEIGHT + Math.sin(ARM_RISE) * ARM_LENGTH + 0.02;
@@ -55,9 +56,9 @@ export function StreetLamps({ lamps }: { lamps: [number, number][] }) {
         position: [x + toward * HEAD_REACH, headY - 0.056, z],
         rotation: [Math.PI / 2, 0, toward * HEAD_TILT],
       });
-      lights.push([x + toward * HEAD_REACH, headY - 0.4, z]);
+      pools.push([x + toward * HEAD_REACH, 0.05, z]);
     }
-    return { bases, poles, arms, heads, leds, lights };
+    return { bases, poles, arms, heads, leds, pools };
   }, [lamps]);
 
   const glow = useMemo(() => new Color(LAMP_COLOR).multiplyScalar(GLOW), []);
@@ -104,14 +105,13 @@ export function StreetLamps({ lamps }: { lamps: [number, number][] }) {
           <Instance key={p.position.join()} {...p} />
         ))}
       </Instances>
-      {parts.lights.map((p) => (
-        <pointLight
+      {parts.pools.map((p) => (
+        <GlowPool
           key={p.join()}
           position={p}
+          size={POOL.size}
           color={LAMP_COLOR}
-          intensity={INTENSITY}
-          distance={REACH}
-          decay={2}
+          opacity={POOL.opacity}
         />
       ))}
     </group>
