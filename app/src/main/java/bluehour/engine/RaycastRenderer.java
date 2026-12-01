@@ -118,8 +118,9 @@ public class RaycastRenderer {
     private static final Color ELEVATOR_SEAM_COLOR = new Color(0x2E2818); // 엘리베이터 문 사이 틈
     private static final Color HOLDER_COLOR = new Color(0x1E2025); // 카드키 거치대 (벽보다 훨씬 어둡게 해 카드가 튀게)
     // 교수님은 바랜 흰색: 사람 느낌을 내고, 파랑(배경 톤)·빨강(위험 표시)과 겹치지 않게
-    private static final Color PROFESSOR_COLOR = new Color(0xD8D2C4); // 세로선 교수님 (밝음)
-    private static final Color PROFESSOR_DARK_COLOR = new Color(0x908C82); // 가로선 교수님 (어두움)
+    // 교수님 칸: 봉인 구역 벽에 박힌 유리창처럼 하늘색 (색만 다른 벽이라 비쳐 보이지는 않는다)
+    private static final Color PROFESSOR_COLOR = new Color(0x9FD4E8); // 세로선 교수님 (밝음)
+    private static final Color PROFESSOR_DARK_COLOR = new Color(0x6A9AAE); // 가로선 교수님 (어두움)
     // 단서는 탁한 초록: 칠판·게시판 느낌. 문(갈색), 엘리베이터(금색), 교수님(흰색)과 구분된다
     private static final Color CLUE_COLOR = new Color(0x6E8B5E); // 세로선 단서 (밝음)
     private static final Color CLUE_DARK_COLOR = new Color(0x4A5D3F); // 가로선 단서 (어두움)
