@@ -3,7 +3,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>DDA 광선 실험실</title>
@@ -215,6 +215,9 @@ ol.log .n { color: var(--muted); text-align: right; }
   .pad button { min-height: 50px; font-size: 15px; font-weight: 600; }
   .wrap { padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
 }
+/* 폰에서 확대 막기: 버튼을 빠르게 두 번 누르면 화면이 확대되고, 지도를 두 손가락으로 만지다 확대돼서
+   버튼 막대가 화면 밖으로 밀려난다. 두 번 눌러 확대는 여기서, 두 손가락 확대는 아래 스크립트에서 막는다 */
+html { touch-action: manipulation; }
 /* 손가락으로 쓰는 기기에는 키보드 안내를 숨긴다 (누르는 방법 안내만 남긴다) */
 @media (pointer: coarse) { .keys .key { display: none; } }
 </style>
@@ -1005,6 +1008,8 @@ else                        { sideDistY += deltaDistY; mapY += stepY; side = 1; 
   $("stLast").addEventListener("click", () => { k = ray.steps.length; drawAll(); });
 
   $("rotL").addEventListener("click", () => { rotate(-Math.PI / 12); playerChanged(); });
+  // 아이폰 사파리는 확대 금지 설정(user-scalable=no)을 무시해서, 두 손가락 확대 동작을 직접 막는다
+  document.addEventListener("gesturestart", (e) => e.preventDefault());
   // 폰 아래 막대의 버튼은 같은 이름의 버튼을 대신 누른다
   document.querySelectorAll("[data-press]").forEach((b) => {
     b.addEventListener("click", () => $(b.dataset.press).click());
