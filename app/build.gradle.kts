@@ -63,3 +63,49 @@ checkstyle {
     // 규칙은 config/checkstyle/checkstyle.xml 하나뿐이고, 로컬과 CI가 이걸 똑같이 쓴다.
     isIgnoreFailures = false
 }
+
+// 실행 jar: 시작 클래스를 jar 안에 적어 둔다 (java -jar와 jpackage가 이걸 보고 켠다)
+tasks.jar {
+    manifest {
+        attributes["Main-Class"] = application.mainClass.get() // 위 application에 적은 값 그대로
+    }
+}
+
+// ./gradlew packageApp: 윈도우는 BLUEHOUR.exe 폴더, 맥은 BLUEHOUR.app을 build/package에 만든다
+// JDK에 든 jpackage로 jar + 자바 실행 환경을 묶어서, 받는 PC에 자바가 없어도 켜진다
+val packageApp = tasks.register<Exec>("packageApp") {
+    description = "윈도우는 BLUEHOUR.exe 폴더, 맥은 BLUEHOUR.app을 build/package에 만든다"
+    group = "distribution"
+    dependsOn(tasks.jar)
+    // 아래 값들은 이 블록 안 지역 변수로 둔다. 파일 맨 위 val을 doFirst에서 쓰면
+    // 빌드 스크립트 객체째 붙잡혀서 설정 캐시 저장이 실패한다
+    val iconWin = file("packaging/bluehour.ico")
+    val iconMac = file("packaging/bluehour.icns")
+    // 위 java.toolchain(Java 21)을 그대로 받아서 그 JDK의 jpackage를 쓴다
+    val launcher = javaToolchains.launcherFor(java.toolchain)
+    val mainClass = application.mainClass.get()
+    val jarFile = tasks.jar.flatMap { it.archiveFile }
+    val outDir = layout.buildDirectory.dir("package").get().asFile
+    doFirst {
+        // jpackage가 exe를 읽기 전용으로 만들어서, 쓰기 가능으로 바꾼 뒤 지운다 (안 그러면 윈도우에서 조용히 안 지워짐)
+        outDir.walkBottomUp().forEach {
+            it.setWritable(true)
+            it.delete()
+        }
+        check(!outDir.exists()) { "$outDir 를 못 지웠어요. BLUEHOUR.exe가 켜져 있으면 끄고 다시 하세요" }
+        val isMac = System.getProperty("os.name").lowercase().contains("mac")
+        val jdk = launcher.get().metadata.installationPath.asFile
+        val jar = jarFile.get().asFile
+        executable = jdk.resolve(if (isMac) "bin/jpackage" else "bin/jpackage.exe").path
+        args(
+            "--type", "app-image",
+            "--name", "BLUEHOUR",
+            "--input", jar.parentFile.path,
+            "--main-jar", jar.name,
+            "--main-class", mainClass,
+            "--add-modules", "java.desktop",
+            "--icon", (if (isMac) iconMac else iconWin).path,
+            "--dest", outDir.path,
+        )
+    }
+}

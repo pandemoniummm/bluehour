@@ -150,6 +150,7 @@ chore:    설정, 의존성
 | `./gradlew spotlessApply` | 코드 자동 정렬 (커밋하면 훅이 자동으로도 함) |
 | `./gradlew checkstyleMain` | 규칙 위반 확인 |
 | `./gradlew check` | 전체 검사 (CI와 같은 범위) |
+| `./gradlew packageApp` | 실행 파일 만들기. 윈도우는 `app/build/package/BLUEHOUR/BLUEHOUR.exe`, 맥은 `app/build/package/BLUEHOUR.app` |
 
 ## 리소스 파일 (맵, 효과음, 이미지)
 
@@ -170,7 +171,12 @@ InputStream in = getClass().getResourceAsStream("/maps/8f.txt");
 new File("maps/8f.txt");
 ```
 
-나중에 친구들이 Java 없이 실행할 수 있는 exe로 묶을 예정이라 처음부터 이렇게 해야 합니다.
+`./gradlew packageApp`이 jar와 자바 실행 환경을 한 폴더로 묶어서, 친구들이 Java 없이 실행할 수 있게 합니다 (JDK의 `jpackage` 사용). 그래서 처음부터 이렇게 읽어야 합니다.
+
+- **나눠 줄 때:** `BLUEHOUR` 폴더를 통째로 zip으로 묶습니다. exe만 떼면 옆의 `app`, `runtime`이 없어서 안 켜집니다
+- **운영체제:** 윈도우에서 돌리면 exe, 맥에서 돌리면 .app이 나옵니다. 다른 운영체제용은 그 운영체제에서 만들어야 합니다
+- **처음 켤 때 경고:** 서명이 없어서 윈도우는 "PC 보호" 창(추가 정보 → 실행), 맥은 "확인되지 않은 개발자"(우클릭 → 열기)가 뜹니다
+- **exe가 조용히 안 켜질 때:** 묶인 자바에는 `java.exe`가 빠져 있어서, 같은 조건으로 오류를 보려면 JDK 21로 `java --limit-modules java.desktop -jar app/build/package/BLUEHOUR/app/app.jar`를 실행합니다
 
 ### 효과음 넣을 때
 
