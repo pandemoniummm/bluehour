@@ -50,6 +50,10 @@ public class World {
     // null이 아니면 update가 이동을 막는다. 화면은 이걸 읽어 단서 상자를 그린다
     private String openClueId;
     private int keycards; // 갖고 있는 카드키 수, 초기값 0, 잠긴 문을 열 때 하나씩 쓴다.
+    // 지금까지 연 문 수 (일반 문 + 잠긴 문), 그중 카드키로 연 잠긴 문 수.
+    // 화면이 지난 프레임 값과 비교해서 "방금 열렸다"를 알고 소리를 낸다 (로직은 소리를 모른다)
+    private int doorsOpened;
+    private int doorsUnlocked;
 
     // #endregion
 
@@ -76,6 +80,8 @@ public class World {
         // 특정 층에서 바로 시작하려면 위 DEBUG_START_FLOOR만 바꾼다
         floorIndex = DEBUG_START_FLOOR;
         keycards = 0;
+        doorsOpened = 0;
+        doorsUnlocked = 0;
         openClueId = null;
         wasInteract = false;
         events.clear();
@@ -101,6 +107,16 @@ public class World {
     /** 지금 열린 단서 ID (없으면 null). GamePanel이 읽어서 단서 상자를 그린다 */
     public String getOpenClueId() {
         return openClueId;
+    }
+
+    /** 지금까지 연 문 수 (일반 문 + 잠긴 문). GamePanel이 늘어난 순간 문 소리를 낸다 */
+    public int getDoorsOpened() {
+        return doorsOpened;
+    }
+
+    /** 지금까지 카드키로 연 잠긴 문 수. GamePanel이 늘어난 순간 카드키 삑 소리를 낸다 */
+    public int getDoorsUnlocked() {
+        return doorsUnlocked;
     }
 
     // --- 이벤트 목록 (docs/dev/design.md 4번) ---
@@ -171,6 +187,7 @@ public class World {
         // openDoor는 package-private라 같은 model 패키지인 World에서만 부를 수 있다
         if (floor.isDoor(frontX, frontY)) {
             floor.openDoor(frontX, frontY);
+            doorsOpened++;
         } else if (floor.isElevator(frontX, frontY)) {
             goToNextFloor();
         } else if (floor.isProfessor(frontX, frontY)) {
@@ -185,6 +202,8 @@ public class World {
         } else if (floor.isLockedDoor(frontX, frontY) && keycards > 0) {
             floor.unlockDoor(frontX, frontY);
             keycards--;
+            doorsOpened++;
+            doorsUnlocked++;
         }
     }
 
