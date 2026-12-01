@@ -1,14 +1,578 @@
-// 톤 시안을 확정하기 전 임시 화면
-function App() {
+import { useEffect, useRef, useState } from 'react';
+import { LIT_FLOORS } from '@/constants';
+import type { FloorId } from '@/constants';
+import type { MoveLabel } from '@/scene/Campus';
+import { Exterior } from '@/scene/Exterior';
+import { cn } from '@/utils';
+
+const VIDEO_URL = 'https://youtu.be/7ReHFfc3dc0';
+const REPO_URL = 'https://github.com/pandemoniummm/bluehour';
+const RAYCAST_URL = `${import.meta.env.BASE_URL}raycast.html`;
+
+// 스크롤 구간 순서: 0 정문, 1~3 층(LIT_FLOORS 순서), 4 안내
+const FIRST_FLOOR_STOP = 1;
+const floorOfStop = (stop: number): FloorId | null =>
+  LIT_FLOORS[stop - FIRST_FLOOR_STOP]?.id ?? null;
+
+function scrollToFloor(id: FloorId) {
+  document
+    .getElementById(`floor-${id}`)
+    ?.scrollIntoView({ behavior: 'smooth' });
+}
+
+// 아래 이동 막대에 쓰는 구간 이름 (스크롤 구간 순서와 같다)
+const STOP_NAMES = ['정문', ...LIT_FLOORS.map((f) => f.short), '안내'];
+
+/** i번째 스크롤 구간으로 부드럽게 넘어간다 */
+function scrollToStop(i: number) {
+  document
+    .querySelectorAll<HTMLElement>('[data-stop]')
+    [i]?.scrollIntoView({ behavior: 'smooth' });
+}
+
+// 이동 막대 겉모양 (이전·다음 동그라미 버튼과 가운데 막대가 같이 쓴다).
+// 폰에서는 엄지로 누르기 쉽게 48px, PC에서는 44px
+const HUD_SURFACE =
+  'rounded-full border border-white/15 bg-[#08101e]/70 backdrop-blur-xl';
+const HUD_FOCUS =
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9FD4E8]';
+const HUD_STEP = cn(
+  HUD_SURFACE,
+  HUD_FOCUS,
+  'grid size-12 shrink-0 place-items-center text-2xl transition-colors hover:bg-white/10 disabled:opacity-30 md:size-11',
+);
+
+/**
+ * 화면 아래에 늘 떠 있는 이동 막대. 이전·다음은 양옆에 따로 떨어진 동그라미 버튼이고,
+ * 가운데 막대에 구간 바로 가기와 레이캐스팅 시뮬레이터가 있다.
+ * 폰에서는 가운데에 지금 구간 이름과 그 아래 점들만 보여 준다 (구간 이동은 양옆 버튼으로).
+ */
+function Hud({ stop }: { stop: number }) {
+  const last = STOP_NAMES.length - 1;
+  const here = Math.min(Math.max(stop, 0), last);
   return (
-    <main className="grid min-h-svh place-content-center gap-4 bg-[#0A1426] p-6 text-center text-[#EEF3F8]">
-      <h1 className="font-serif text-4xl tracking-widest">BLUE HOUR</h1>
-      <a
-        className="rounded-full bg-[#9FD4E8] px-5 py-3 font-bold text-[#06223A]"
-        href={`${import.meta.env.BASE_URL}raycast.html`}
+    <nav
+      aria-label="구간 이동"
+      className="fixed inset-x-0 bottom-4 z-40 flex items-center justify-between gap-2 px-4 md:bottom-6 md:justify-center md:gap-3"
+    >
+      <button
+        type="button"
+        aria-label="이전 구간"
+        disabled={here === 0}
+        onClick={() => scrollToStop(here - 1)}
+        className={HUD_STEP}
       >
-        레이캐스팅 원리 체험
-      </a>
+        ‹
+      </button>
+
+      <div
+        className={cn(
+          HUD_SURFACE,
+          'flex h-12 items-center gap-1 px-1.5 md:h-11 md:text-sm',
+        )}
+      >
+        {/* 폰: 지금 구간 이름과 몇 번째인지 보여 주는 점 */}
+        <div className="flex min-w-16 flex-col items-center px-2 md:hidden">
+          <span className="text-base leading-tight font-semibold text-[#9FD4E8]">
+            {STOP_NAMES[here]}
+          </span>
+          <span aria-hidden className="mt-1 flex gap-1.5">
+            {STOP_NAMES.map((name, i) => (
+              <span
+                key={name}
+                className={cn(
+                  'size-1.5 rounded-full',
+                  i === here ? 'bg-[#9FD4E8]' : 'bg-white/35',
+                )}
+              />
+            ))}
+          </span>
+        </div>
+        {/* PC: 구간 이름을 눌러 바로 간다 */}
+        <ol className="hidden items-center md:flex">
+          {STOP_NAMES.map((name, i) => {
+            const now = i === here;
+            return (
+              <li key={name}>
+                <button
+                  type="button"
+                  aria-current={now ? 'step' : undefined}
+                  onClick={() => scrollToStop(i)}
+                  className={cn(
+                    HUD_FOCUS,
+                    'h-9 rounded-full px-3 transition-colors',
+                    now
+                      ? 'bg-[#9FD4E8] font-semibold text-[#06223A]'
+                      : 'text-white/60 hover:text-white',
+                  )}
+                >
+                  {name}
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+        <span aria-hidden className="mx-1 h-6 w-px bg-white/15" />
+        <a
+          href={RAYCAST_URL}
+          className={cn(
+            HUD_FOCUS,
+            'grid h-10 place-items-center rounded-full px-3 text-base font-semibold whitespace-nowrap text-[#9FD4E8] transition-colors hover:bg-white/10 md:h-9 md:text-sm',
+          )}
+        >
+          시뮬레이터
+        </a>
+      </div>
+
+      <button
+        type="button"
+        aria-label="다음 구간"
+        disabled={here === last}
+        onClick={() => scrollToStop(here + 1)}
+        className={HUD_STEP}
+      >
+        ›
+      </button>
+    </nav>
+  );
+}
+
+// #region 층 주석 (층 설명을 상자 없이 그 층에 선으로 이어 붙인다)
+// 글이 놓이는 쪽. 3F를 오른쪽에 두면 건물 벽 위에 글이 얹혀서 읽기 어렵다.
+// 세 층 모두 왼쪽(하늘·옆 동 쪽)에 두고 선을 길게 뻗는다
+const CALLOUT_SIDE: Record<FloorId, 'left' | 'right'> = {
+  '8f': 'left',
+  '3f': 'left',
+  b1: 'left',
+};
+const CALLOUT_TOP_MIN = 96; // 화면 위에서 글까지 최소 여백(px)
+const CALLOUT_BOTTOM_GAP = 112; // 아래 이동 막대 위로 띄우는 여백(px)
+const CALLOUT_LEAD = 16; // 층 번호와 선 사이(px)
+const CALLOUT_KNEE = 36; // 선이 점 바로 앞에서 꺾이는 길이(px)
+const WIDE = '(min-width: 768px)'; // 이보다 좁은 폰에서는 점과 선 없이 화면 아래에 글만
+// #endregion
+
+const WHEEL_MIN = 4; // 이보다 작은 휠 움직임은 무시 (트랙패드 잔떨림)
+const STEP_LOCK_MS = 900; // 한 구간 넘어가는 동안 다음 휠을 받지 않는다
+
+/** 휠을 한 번 굴리면 다음(이전) 구간으로 딱 넘어간다. 폰은 CSS 스냅이 처리한다. */
+function useWheelStep() {
+  useEffect(() => {
+    let locked = false;
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) < WHEEL_MIN) return;
+      const sections = [
+        ...document.querySelectorAll<HTMLElement>('[data-stop]'),
+      ];
+      const current = Math.round(window.scrollY / window.innerHeight);
+      const last = sections.length - 1;
+      // 마지막 구간이 화면보다 길면 그 안에서는 평소처럼 스크롤
+      if (current >= last && e.deltaY > 0) return;
+      e.preventDefault();
+      if (locked) return;
+      const next = Math.min(Math.max(current + Math.sign(e.deltaY), 0), last);
+      if (next === current) return;
+      locked = true;
+      sections[next].scrollIntoView({ behavior: 'smooth' });
+      window.setTimeout(() => {
+        locked = false;
+      }, STEP_LOCK_MS);
+    };
+    window.addEventListener('wheel', onWheel, { passive: false });
+    return () => window.removeEventListener('wheel', onWheel);
+  }, []);
+}
+
+// 안내 화면의 큰 버튼 (시연 영상, 시뮬레이터가 같은 모양). 폰에서는 화면 폭만큼, PC에서는 같은 폭으로
+const GUIDE_BUTTON =
+  'inline-flex min-h-12 shrink-0 items-center justify-center gap-2.5 rounded-full bg-[#9FD4E8] px-7 font-semibold text-[#06223A] [text-shadow:none] transition-colors hover:bg-[#C2E5F2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9FD4E8] md:min-h-16 md:w-80 md:text-xl';
+
+function Keys({ keys }: { keys: string[] }) {
+  return (
+    <span className="flex gap-1">
+      {keys.map((k) => (
+        <kbd
+          key={k}
+          className="inline-grid h-7 min-w-7 place-items-center rounded-md border border-b-[3px] border-white/15 bg-white/5 px-1.5 font-sans text-xs font-bold md:h-10 md:min-w-10 md:px-2 md:text-base"
+        >
+          {k}
+        </kbd>
+      ))}
+    </span>
+  );
+}
+
+function App() {
+  const [ready, setReady] = useState(false);
+  const [stop, setStop] = useState(0);
+  // 카메라가 다 와서 선 자리 (이동 중이면 null). 층 주석은 이때만 보인다
+  const [arrived, setArrived] = useState<number | null>(0);
+  const [hovered, setHovered] = useState<FloorId | null>(null);
+  // 3D 장면이 매 프레임 이 이름표들의 위치를 옮긴다
+  const labels = useRef<Partial<Record<FloorId, HTMLElement | null>>>({});
+  const curtain = useRef<HTMLDivElement>(null);
+  // 층 주석: 글 상자, 층 번호, 점, 선. 3D 장면이 그릴 때마다 점 자리를 알려 준다
+  const calloutBoxes = useRef<Partial<Record<FloorId, HTMLDivElement | null>>>(
+    {},
+  );
+  const calloutNumbers = useRef<Partial<Record<FloorId, HTMLElement | null>>>(
+    {},
+  );
+  const calloutDots = useRef<Partial<Record<FloorId, HTMLDivElement | null>>>(
+    {},
+  );
+  const calloutLines = useRef<
+    Partial<Record<FloorId, SVGPolylineElement | null>>
+  >({});
+  const current = floorOfStop(stop);
+  useWheelStep();
+
+  const moveLabel: MoveLabel = (id, x, y, visible) => {
+    const el = labels.current[id];
+    if (!el) return;
+    el.style.transform = `translate3d(${x}px, ${y}px, 0) translateY(-50%)`;
+    el.style.visibility = visible ? 'visible' : 'hidden';
+  };
+
+  // 층 번호 옆에서 선을 그어 장면 속 점(그 층 창 끝)까지 잇고, 글 높이를 점에 맞춘다
+  const moveCallout: MoveLabel = (id, x, y, visible) => {
+    const c = {
+      box: calloutBoxes.current[id],
+      number: calloutNumbers.current[id],
+      dot: calloutDots.current[id],
+      line: calloutLines.current[id],
+    };
+    if (!c.box || !c.number || !c.dot || !c.line) return;
+    const wide = window.matchMedia(WIDE).matches;
+    c.dot.style.visibility = wide && visible ? 'visible' : 'hidden';
+    if (!wide) {
+      c.box.style.top = '';
+      c.line.style.visibility = 'hidden';
+      return;
+    }
+    const numberMid = c.number.offsetTop + c.number.offsetHeight / 2;
+    const lowest = window.innerHeight - c.box.offsetHeight - CALLOUT_BOTTOM_GAP;
+    const top = Math.min(Math.max(y - numberMid, CALLOUT_TOP_MIN), lowest);
+    c.box.style.top = `${top}px`;
+    c.dot.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    const left = CALLOUT_SIDE[id] === 'left';
+    const startY = top + numberMid;
+    const startX = left
+      ? c.box.offsetLeft +
+        c.number.offsetLeft +
+        c.number.offsetWidth +
+        CALLOUT_LEAD
+      : c.box.offsetLeft - CALLOUT_LEAD;
+    const toward = left ? 1 : -1;
+    // 점이 글 반대편에 있을 때만 잇는다 (글 뒤로 넘어가면 선이 글을 가로지른다).
+    // 점이 글에 가까우면 꺾지 않고 곧게 잇는다
+    const reaches = visible && (x - startX) * toward > CALLOUT_LEAD;
+    const knee =
+      (x - toward * CALLOUT_KNEE - startX) * toward > 0
+        ? x - toward * CALLOUT_KNEE
+        : startX;
+    c.line.style.visibility = reaches ? 'visible' : 'hidden';
+    if (reaches) {
+      c.line.setAttribute(
+        'points',
+        `${startX},${startY} ${knee},${startY} ${x},${y}`,
+      );
+    }
+  };
+
+  return (
+    <main className="relative bg-[#0A1426] text-[#F3F6FA]">
+      {/* 배경 3D와 층 이름표는 화면에 고정, 글은 그 위로 스크롤된다 */}
+      <div className="fixed inset-0">
+        <Exterior
+          selected={current}
+          hovered={hovered}
+          onHover={setHovered}
+          onSelect={scrollToFloor}
+          onMoveLabel={moveLabel}
+          onMoveCallout={moveCallout}
+          onStop={setStop}
+          onArrive={setArrived}
+          onReady={() => setReady(true)}
+          onCurtain={(opacity) => {
+            if (curtain.current) curtain.current.style.opacity = `${opacity}`;
+          }}
+        />
+        <div
+          className={cn(
+            'transition-opacity duration-700',
+            stop === 0 ? 'opacity-100' : 'pointer-events-none opacity-0',
+          )}
+        >
+          {LIT_FLOORS.map((f) => {
+            const active = hovered === f.id;
+            return (
+              <button
+                key={f.id}
+                type="button"
+                ref={(el) => {
+                  labels.current[f.id] = el;
+                }}
+                onClick={() => scrollToFloor(f.id)}
+                onPointerEnter={() => setHovered(f.id)}
+                onPointerLeave={() => setHovered(null)}
+                className={cn(
+                  'invisible absolute top-0 left-0 rounded-full border px-3.5 py-1.5 text-left whitespace-nowrap backdrop-blur-md transition-colors',
+                  active
+                    ? 'border-transparent bg-[#9FD4E8] text-[#06223A]'
+                    : 'border-white/20 bg-[#08101e]/55 text-white',
+                )}
+              >
+                <span className="block font-serif text-sm">{f.name}</span>
+                <span
+                  className={cn(
+                    'block text-[11px]',
+                    active ? 'text-[#1D4A66]' : 'text-white/60',
+                  )}
+                >
+                  {f.note}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        {/* 마지막 안내 구간에서는 배경을 조금 어둡게 (안내 글 뒤는 따로 더 어둡게 한다) */}
+        <div
+          className={cn(
+            'pointer-events-none absolute inset-0 bg-[#0A1426]/45 transition-opacity duration-700',
+            stop >= FIRST_FLOOR_STOP + LIT_FLOORS.length
+              ? 'opacity-100'
+              : 'opacity-0',
+          )}
+        />
+        {/* 카메라가 땅과 벽을 뚫고 지하 서버실로 들어갈 때 잠깐 덮는 어둠 */}
+        <div
+          ref={curtain}
+          className="pointer-events-none absolute inset-0 bg-black opacity-0"
+        />
+        <div className="vignette pointer-events-none absolute inset-0" />
+        <div className="grain pointer-events-none absolute inset-0" />
+
+        {/* 층 주석: 지금 구간의 층만 보인다. 상자 없이 글이 장면 위에 놓이고 선으로 층에 이어진다 */}
+        {LIT_FLOORS.map((f, i) => {
+          // 8F·3F는 스크롤이 그 구간에 들어서면 바로 띄운다 (점이 늘 땅 위 창 끝이라 이동 중에도 맞는 곳을 가리킨다).
+          // B1만 카메라가 철문 안에 다 들어온 뒤에 띄운다. 일찍 띄우면 땅 위에서 땅속 문을 가리킨다
+          const here = FIRST_FLOOR_STOP + i;
+          const active = f.id === 'b1' ? arrived === here : stop === here;
+          const left = CALLOUT_SIDE[f.id] === 'left';
+          return (
+            <div
+              key={f.id}
+              aria-hidden={!active}
+              className={cn(
+                'pointer-events-none absolute inset-0 transition-opacity duration-700',
+                active ? 'opacity-100' : 'opacity-0',
+              )}
+            >
+              {/* 폰: 글이 놓이는 화면 아래쪽만 옅게 어둡게 */}
+              <div className="absolute inset-x-0 bottom-0 h-3/5 bg-linear-to-t from-[#050912]/90 via-[#050912]/55 to-transparent md:hidden" />
+              <svg className="absolute inset-0 size-full overflow-visible">
+                <polyline
+                  ref={(el) => {
+                    calloutLines.current[f.id] = el;
+                  }}
+                  fill="none"
+                  stroke="#9FD4E8"
+                  strokeOpacity={0.7}
+                  strokeWidth={1}
+                  style={{ visibility: 'hidden' }}
+                />
+              </svg>
+              <div
+                ref={(el) => {
+                  calloutDots.current[f.id] = el;
+                }}
+                className="invisible absolute top-0 left-0 -mt-1.5 -ml-1.5 size-3 rounded-full bg-[#9FD4E8] shadow-[0_0_0_5px_rgba(159,212,232,0.22),0_0_16px_rgba(159,212,232,0.9)]"
+              />
+              <div
+                ref={(el) => {
+                  calloutBoxes.current[f.id] = el;
+                }}
+                className={cn(
+                  'absolute inset-x-5 bottom-24 isolate [text-shadow:0_1px_14px_rgba(4,8,16,0.9)] md:inset-x-auto md:top-1/3 md:bottom-auto md:w-[26rem]',
+                  left ? 'md:left-12' : 'md:right-12',
+                )}
+              >
+                {/* PC: 글 뒤에만 아주 옅은 어둠 (건물 위에서도 읽히게) */}
+                <div className="absolute -inset-12 -z-10 hidden bg-[radial-gradient(closest-side,rgba(5,9,18,0.62),transparent)] md:block" />
+                <p
+                  ref={(el) => {
+                    calloutNumbers.current[f.id] = el;
+                  }}
+                  className="inline-block font-serif text-6xl leading-none font-bold text-[#9FD4E8] md:text-7xl"
+                >
+                  {f.short}
+                </p>
+                <h2 className="mt-3 font-serif text-2xl font-bold">
+                  {f.title}
+                </h2>
+                <p className="mt-1 text-sm text-white/60">{f.note}</p>
+                <p className="mt-4 font-serif leading-relaxed text-white/90">
+                  {f.story}
+                </p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* 0. 정문 */}
+      <section
+        data-stop
+        className="pointer-events-none relative h-svh snap-start snap-always"
+      >
+        <header className="p-6 md:p-12">
+          <h1 className="font-serif text-5xl font-bold tracking-[0.08em] drop-shadow-[0_2px_24px_rgba(20,40,90,0.45)] md:text-7xl">
+            BLUE HOUR
+          </h1>
+          <p className="mt-3 font-serif text-base text-white/85 md:text-lg">
+            해가 뜨기 전에, 교수님과 함께 탈출하라
+          </p>
+        </header>
+        <p className="absolute bottom-24 left-1/2 w-[calc(100%-2rem)] max-w-max -translate-x-1/2 rounded-3xl border border-white/15 bg-white/8 px-5 py-2.5 text-center text-sm font-semibold backdrop-blur-md md:bottom-24 md:rounded-full md:whitespace-nowrap">
+          스크롤해서 8층부터 내려가 보세요. 화면을 끌면 둘러볼 수 있어요
+        </p>
+      </section>
+
+      {/* 1~3. 층마다 한 화면 (스크롤 자리만 잡는다. 층 설명은 위의 층 주석) */}
+      {LIT_FLOORS.map((f) => (
+        <section
+          key={f.id}
+          id={`floor-${f.id}`}
+          data-stop
+          aria-label={f.name}
+          className="pointer-events-none relative h-svh snap-start snap-always"
+        />
+      ))}
+
+      {/* 4. 안내: 층 주석처럼 상자 없이 왼쪽에 글을 세운다. 오른쪽에는 멀리서 본 학교가 보인다 */}
+      <section
+        data-stop
+        className="relative flex min-h-svh snap-start snap-always items-end p-6 pb-28 md:items-center md:p-16 md:pb-28"
+      >
+        {/* 글 뒤만 옅게 어둡게: 폰은 아래에서 위로, PC는 왼쪽에서 오른쪽으로 걷힌다 */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 bg-linear-to-t from-[#050912]/90 via-[#050912]/55 to-transparent md:bg-linear-to-r md:from-[#050912]/85 md:via-[#050912]/45"
+        />
+        <div className="relative w-full max-w-xl [text-shadow:0_1px_14px_rgba(4,8,16,0.9)] md:max-w-3xl">
+          <h2 className="font-serif text-4xl font-bold tracking-[0.06em] md:text-7xl">
+            BLUE HOUR
+          </h2>
+          <p className="mt-2 font-serif text-white/80 md:mt-4 md:text-2xl">
+            해가 뜨기 전에, 교수님과 함께 탈출하라
+          </p>
+
+          {/* 시연 영상과 시뮬레이터: 같은 모양의 큰 버튼 두 개, 옆에 한 줄 설명 */}
+          <ul className="mt-8 flex flex-col gap-5 md:mt-12 md:gap-6">
+            <li className="flex flex-col gap-2 md:flex-row md:items-center md:gap-6">
+              <a href={VIDEO_URL} className={GUIDE_BUTTON}>
+                <svg
+                  aria-hidden
+                  viewBox="0 0 24 24"
+                  className="size-5 md:size-6"
+                  fill="currentColor"
+                >
+                  <path d="M7 4.5v15l13-7.5z" />
+                </svg>
+                시연 영상 보기
+              </a>
+              <p className="text-sm text-white/75 md:text-lg">
+                메뉴부터 엔딩까지 한 판, 약 6분
+              </p>
+            </li>
+            <li className="flex flex-col gap-2 md:flex-row md:items-center md:gap-6">
+              <a href={RAYCAST_URL} className={GUIDE_BUTTON}>
+                {/* 한 점에서 부채꼴로 뻗는 광선 (레이캐스팅) */}
+                <svg
+                  aria-hidden
+                  viewBox="0 0 24 24"
+                  className="size-5 md:size-6"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                >
+                  <circle cx="4" cy="12" r="2" fill="currentColor" />
+                  <path d="M6 12h15M6 11l13-6M6 13l13 6" />
+                </svg>
+                레이캐스팅 시뮬레이터
+              </a>
+              <p className="text-sm leading-relaxed text-white/75 md:text-lg">
+                게임 화면을 그리는 원리를 한 걸음씩 직접 움직여 볼 수 있어요.{' '}
+                <span className="text-white/50">
+                  설명용 시뮬레이터 (AI 제작)
+                </span>
+              </p>
+            </li>
+          </ul>
+
+          <div className="mt-8 border-t border-white/15 pt-5 md:mt-12 md:pt-8">
+            <h3 className="font-serif text-lg font-bold md:text-2xl">
+              PC에서 해 보기
+            </h3>
+            <p className="mt-1 text-sm text-white/65 md:text-lg">
+              Windows용 실행 파일은 준비 중이에요.
+            </p>
+            <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/80 [text-shadow:none] md:mt-4 md:gap-x-8 md:text-lg">
+              <div className="flex items-center gap-2">
+                <dt>
+                  <Keys keys={['W', 'A', 'S', 'D']} />
+                </dt>
+                <dd>걷기</dd>
+              </div>
+              <div className="flex items-center gap-2">
+                <dt>
+                  <Keys keys={['←', '→']} />
+                </dt>
+                <dd>돌아보기</dd>
+              </div>
+              <div className="flex items-center gap-2">
+                <dt>
+                  <Keys keys={['E']} />
+                </dt>
+                <dd>살펴보기, 문 열기</dd>
+              </div>
+            </dl>
+          </div>
+
+          {/* 만든 사람은 맨 아래 작게 */}
+          <p className="mt-8 text-sm leading-relaxed text-white/60 md:mt-12 md:text-base">
+            <span className="font-semibold text-white/85">8조 수도(sudo)</span>{' '}
+            변지환, 권량현, 김민지. Java Swing과 레이캐스팅으로 만든 자바 팀
+            프로젝트예요.{' '}
+            <a
+              href={REPO_URL}
+              className="text-[#9FD4E8] underline-offset-4 hover:underline"
+            >
+              GitHub 저장소
+            </a>
+          </p>
+        </div>
+      </section>
+
+      <Hud stop={stop} />
+
+      {/* 로딩 화면: 3D가 처음 그려질 때까지 */}
+      <div
+        className={cn(
+          'fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-[#0A1426] transition-opacity duration-1000',
+          ready ? 'pointer-events-none opacity-0' : 'opacity-100',
+        )}
+      >
+        <p className="font-serif text-lg tracking-[0.3em] text-white/80">
+          BLUE HOUR
+        </p>
+        <div className="h-px w-40 overflow-hidden bg-white/10">
+          <div className="loading-bar h-full w-1/3 bg-[#9FD4E8]" />
+        </div>
+        <p className="text-sm text-white/50">건물에 다가가는 중</p>
+      </div>
     </main>
   );
 }

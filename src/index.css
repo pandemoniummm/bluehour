@@ -1,1 +1,61 @@
 @import 'tailwindcss';
+
+@theme {
+  --font-serif: 'Noto Serif KR', serif;
+  --font-sans: 'Pretendard', system-ui, sans-serif;
+}
+
+html,
+body {
+  margin: 0;
+  background: #0a1426;
+  word-break: keep-all;
+}
+
+/* 스크롤하면 구간 사이에 멈추지 않고 다음 구간(한 화면)으로 딱 넘어간다.
+   손가락은 세로 스크롤만 브라우저가 맡고, 가로로 밀기는 둘러보기에 쓴다 */
+html {
+  scroll-snap-type: y mandatory;
+  touch-action: pan-y;
+}
+
+/* 끌어서 둘러보는 중 */
+html.looking,
+html.looking * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+/* 로딩 화면의 짧은 선이 왼쪽에서 오른쪽으로 계속 지나간다 */
+.loading-bar {
+  animation: loading 1.4s ease-in-out infinite;
+}
+@keyframes loading {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-bar {
+    animation: none;
+  }
+}
+
+/* 화면 가장자리를 살짝 어둡게 (3D 효과 대신 CSS로 해서 GPU 부담이 없다) */
+.vignette {
+  background: radial-gradient(
+    ellipse at center,
+    transparent 60%,
+    rgba(4, 8, 18, 0.4) 100%
+  );
+}
+
+/* 화면 전체에 아주 옅은 필름 입자 */
+.grain {
+  opacity: 0.1;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
