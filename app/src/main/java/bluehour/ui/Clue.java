@@ -27,6 +27,18 @@ public class Clue {
     private static final int STYLE_TERMINAL = 3; // 단말기 화면
     // #endregion
 
+    // #region 머리글 종류
+    // 회사 문서 세 장만 위쪽에 머리글(회사 이름)과 오른쪽 아래 창명 로고를 넣는다 (script.md "창명 로고").
+    // 회사마다 문서 느낌을 다르게 한다. 숫자 자체에는 뜻이 없고 서로 다르기만 하면 된다
+    private static final int HEADER_NONE = 0; // 머리글 없음 (나머지 단서)
+    private static final int HEADER_SALVEX = 1; // 용역 회사: 세로 막대 + 넓은 자간 + 굵은 줄
+    private static final int HEADER_BYEOND = 2; // 기술 회사: 작은 네모 표시 + 가는 청회색 줄
+    private static final int HEADER_FOUNDATION = 3; // 재단(관공서 공문): 명조 가운데 + 두 겹 줄
+    private static final String[] SALVEX_IDS = {"N_PROLOGUE_REQUEST"}; // 1층 의뢰서
+    private static final String[] BYEOND_IDS = {"N_3F_MANUAL"}; // 3층 소독 매뉴얼
+    private static final String[] FOUNDATION_IDS = {"N_B1_ORDER"}; // 지하 재단 공문
+    // #endregion
+
     // #region 색
     private static final Color DIM = new Color(0, 0, 0, 170); // 뒤 화면을 가리는 막
     private static final Color PAPER_LIGHT = new Color(240, 231, 205); // 찢어진 종이 밝은 쪽
@@ -121,6 +133,53 @@ public class Clue {
     private static final int SMUDGE_HEIGHT = 46;
     // #endregion
 
+    // #region 머리글
+    // 머리글이 있는 문서는 종이를 위로 HEADER_HEIGHT, 아래로 LOGO_SPACE만큼 늘리고 본문을 HEADER_HEIGHT만큼 내린다
+    private static final int HEADER_HEIGHT = 64;
+    private static final int HEADER_TOP = PADDING / 2; // 종이 위쪽 끝 ~ 머리글 위쪽
+    private static final int HEADER_RULE_WIDTH = BOX_WIDTH - PADDING * 2; // 머리글 아래 줄 길이
+    // Salvex: 짙은 세로 막대 + 대문자 + 글자 사이를 넓게 + 굵은 가로줄
+    private static final Color SALVEX_INK = new Color(0x2B2F36);
+    private static final int SALVEX_FONT_SIZE = 30;
+    private static final int SALVEX_BAR_WIDTH = 8;
+    private static final int SALVEX_BAR_HEIGHT = 34;
+    private static final int SALVEX_TEXT_GAP = 20; // 막대 왼쪽 끝 ~ 글자 시작
+    private static final int SALVEX_BASELINE = 29; // 머리글 위쪽 ~ 글자 기준선
+    private static final int SALVEX_LETTER_SPACING = 6; // 글자 사이에 더 띄우는 픽셀
+    private static final int SALVEX_RULE_Y = 46; // 머리글 위쪽 ~ 가로줄
+    private static final int SALVEX_RULE_THICK = 3;
+    // Byeond: 작은 채운 네모 + 이름 + 가는 청회색 줄
+    private static final Color BYEOND_INK = new Color(0x3C5A78);
+    private static final Color BYEOND_RULE = new Color(60, 90, 120, 150);
+    private static final int BYEOND_FONT_SIZE = 26;
+    private static final int BYEOND_MARK_SIZE = 14; // 네모 표시 한 변
+    private static final int BYEOND_MARK_TOP = 10; // 머리글 위쪽 ~ 네모 위쪽
+    private static final int BYEOND_TEXT_GAP = 24; // 네모 왼쪽 끝 ~ 글자 시작
+    private static final int BYEOND_BASELINE = 25;
+    private static final int BYEOND_RULE_Y = 44;
+    // 재단: 명조 가운데 정렬 + 굵은 줄과 가는 줄 두 겹 (공문서 머리)
+    private static final Color FOUNDATION_INK = new Color(0x1E1E1E);
+    private static final int FOUNDATION_FONT_SIZE = 26;
+    private static final int FOUNDATION_BASELINE = 26;
+    private static final int FOUNDATION_RULE_Y = 40; // 굵은 줄
+    private static final int FOUNDATION_RULE_THICK = 3;
+    private static final int FOUNDATION_RULE2_Y = 46; // 가는 줄
+    // #endregion
+
+    // #region 창명 로고
+    // 세 문서 오른쪽 아래 구석에 똑같이. 대사가 아니라 디자인 요소라 상수로 둔다.
+    // 蒼明은 한자라 명조(Noto Serif KR)로만 나온다
+    private static final String LOGO_HANJA = "蒼明";
+    private static final String LOGO_HANGUL = "창명";
+    private static final Color LOGO_COLOR = new Color(110, 110, 105, 150); // 흐린 회색 (알아챈 사람만 보게)
+    private static final int LOGO_SPACE = 44; // 본문 아래 로고 자리
+    private static final int LOGO_HANJA_SIZE = 18;
+    private static final int LOGO_HANGUL_SIZE = 11;
+    private static final int LOGO_RIGHT = 26; // 종이 오른쪽 끝 ~ 로고 오른쪽 끝
+    private static final int LOGO_HANJA_BOTTOM = 34; // 종이 아래 끝 ~ 蒼明 기준선
+    private static final int LOGO_LINE_GAP = 16; // 蒼明 기준선 ~ 창명 기준선
+    // #endregion
+
     // #region 글꼴과 단서별 모양
     // 글꼴 파일 세 개. 모두 SIL OFL 1.1이고, 라이선스는 같은 폴더의 *-OFL.txt
     private static final String HANDWRITTEN_FONT_PATH = "/font/EastSeaDokdo-Regular.ttf"; // 손글씨
@@ -164,6 +223,24 @@ public class Clue {
                     TERMINAL_FONT_PATH,
                     TITLE_FONT_SIZE,
                     new Font("SansSerif", Font.PLAIN, TITLE_FONT_SIZE));
+    // 머리글: Salvex·Byeond는 Pretendard(고딕), 재단은 공문서 느낌으로 명조
+    private static final Font SALVEX_FONT =
+            loadFont(TERMINAL_FONT_PATH, SALVEX_FONT_SIZE, TITLE_FONT);
+    private static final Font BYEOND_FONT =
+            loadFont(TERMINAL_FONT_PATH, BYEOND_FONT_SIZE, TITLE_FONT);
+    private static final Font FOUNDATION_FONT =
+            loadFont(PRINTED_FONT_PATH, FOUNDATION_FONT_SIZE, PRINTED_FONT);
+    // 로고: 둘 다 명조 (한자 蒼明이 나오는 글꼴은 Noto Serif KR뿐)
+    private static final Font LOGO_HANJA_FONT =
+            loadFont(
+                    PRINTED_FONT_PATH,
+                    LOGO_HANJA_SIZE,
+                    new Font("Serif", Font.PLAIN, LOGO_HANJA_SIZE));
+    private static final Font LOGO_HANGUL_FONT =
+            loadFont(
+                    PRINTED_FONT_PATH,
+                    LOGO_HANGUL_SIZE,
+                    new Font("Serif", Font.PLAIN, LOGO_HANGUL_SIZE));
 
     // #endregion
 
@@ -194,6 +271,20 @@ public class Clue {
         return STYLE_PRINTED;
     }
 
+    // 머리글 종류. 세 회사 문서가 아니면 HEADER_NONE
+    private static int headerOf(String id) {
+        if (contains(SALVEX_IDS, id)) {
+            return HEADER_SALVEX;
+        }
+        if (contains(BYEOND_IDS, id)) {
+            return HEADER_BYEOND;
+        }
+        if (contains(FOUNDATION_IDS, id)) {
+            return HEADER_FOUNDATION;
+        }
+        return HEADER_NONE;
+    }
+
     // 모양과 상관없이 글꼴은 따로 정한다 (모양 목록과 손글씨 목록을 따로 두는 이유)
     private static Font fontOf(String id, int style) {
         if (style == STYLE_TERMINAL) {
@@ -214,7 +305,9 @@ public class Clue {
     /**
      * 단서를 그린다. 게임 화면 위에 맨 마지막으로 불러야 맨 위에 보인다.
      * id로 모양과 글꼴이 정해진다. text는 대본의 문장, title은 단서 이름표(없으면 null),
-     * hint는 닫기 안내 문구. 이름표는 상자 아래 왼쪽, 닫기 안내는 상자 아래 오른쪽에 그린다
+     * header는 문서 머리글(회사 이름, 대본의 ID_HEADER), hint는 닫기 안내 문구.
+     * 머리글은 회사 문서 세 장(SALVEX_IDS 등)에만 그리고, 나머지 단서에서는 header를 쓰지 않는다.
+     * 이름표는 상자 아래 왼쪽, 닫기 안내는 상자 아래 오른쪽에 그린다
      */
     public void paint(
             Graphics2D g,
@@ -223,9 +316,12 @@ public class Clue {
             String id,
             String text,
             String title,
+            String header,
             String hint) {
         int style = styleOf(id);
         Font font = fontOf(id, style);
+        int headerStyle = headerOf(id);
+        boolean hasHeader = headerStyle != HEADER_NONE && header != null;
         boolean steady = font == PRINTED_FONT || style == STYLE_TERMINAL; // 글자가 흔들리지 않는 글꼴
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setRenderingHint(
@@ -240,6 +336,11 @@ public class Clue {
         FontMetrics fm = g.getFontMetrics();
         List<String> lines = wrap(text, fm, BOX_WIDTH - PADDING * 2);
         int boxHeight = PADDING * 2 + lines.size() * LINE_HEIGHT;
+        int bodyTop = 0; // 본문을 아래로 내리는 양 (머리글 자리)
+        if (hasHeader) { // 머리글 자리와 로고 자리만큼 종이를 늘린다
+            boxHeight += HEADER_HEIGHT + LOGO_SPACE;
+            bodyTop = HEADER_HEIGHT;
+        }
         int boxX = (width - BOX_WIDTH) / 2;
         int boxY = (height - boxHeight) / 2;
 
@@ -254,10 +355,16 @@ public class Clue {
             drawTerminal(g, boxX, boxY, BOX_WIDTH, boxHeight);
         } else {
             g.rotate(PRINT_TILT, width / 2.0, height / 2.0);
-            drawPrintedPaper(g, boxX, boxY, BOX_WIDTH, boxHeight);
+            drawPrintedPaper(g, boxX, boxY, BOX_WIDTH, boxHeight, !hasHeader);
+            if (hasHeader) { // 종이와 같이 기울어진 채로 머리글과 로고를 얹는다
+                drawHeader(g, headerStyle, header, boxX, boxY);
+                drawLogo(g, boxX, boxY, BOX_WIDTH, boxHeight);
+            }
         }
 
         // 4. 본문. 손글씨는 글자마다 높이를 조금씩 다르게, 인쇄체와 단말기는 반듯하게
+        // 머리글·로고가 글꼴을 바꿔 놓았을 수 있어서 본문 글꼴로 다시 정한다
+        g.setFont(font);
         Color textColor = INK;
         if (style == STYLE_CHALKBOARD) {
             textColor = CHALK;
@@ -269,7 +376,7 @@ public class Clue {
         for (int i = 0; i < lines.size(); i++) {
             Random rnd = new Random(text.hashCode() + i); // 문장마다 고정이라 글씨가 떨리지 않는다
             int x = boxX + PADDING;
-            int baseline = boxY + PADDING + fm.getAscent() + i * LINE_HEIGHT;
+            int baseline = boxY + PADDING + bodyTop + fm.getAscent() + i * LINE_HEIGHT;
             for (char c : lines.get(i).toCharArray()) {
                 // nextInt(5)는 0~4, 거기서 2를 빼면 -2~+2
                 int shake = steady ? 0 : rnd.nextInt(SHAKE_RANGE * 2 + 1) - SHAKE_RANGE;
@@ -347,8 +454,9 @@ public class Clue {
         g.drawPolygon(paper);
     }
 
-    // 인쇄된 종이: 반듯한 직사각형. 그림자 -> 흰 종이 -> 얇은 테두리 -> 위쪽 줄(문서 머리 느낌)
-    private void drawPrintedPaper(Graphics2D g, int x, int y, int w, int h) {
+    // 인쇄된 종이: 반듯한 직사각형. 그림자 -> 흰 종이 -> 얇은 테두리 -> 위쪽 줄(문서 머리 느낌).
+    // withRule: 위쪽 가는 줄을 그릴지. 머리글이 있는 문서는 머리글이 자기 줄을 그려서 false
+    private void drawPrintedPaper(Graphics2D g, int x, int y, int w, int h, boolean withRule) {
         g.setColor(SHADOW); // 그림자
         g.fillRect(x + PRINT_SHADOW_OFFSET_X, y + PRINT_SHADOW_OFFSET_Y, w, h);
 
@@ -358,8 +466,60 @@ public class Clue {
         g.setColor(PRINT_BORDER); // 테두리
         g.drawRect(x, y, w, h);
 
-        g.setColor(PRINT_RULE); // 본문 위쪽 가는 줄
-        g.drawLine(x + PADDING, y + PADDING / 2, x + w - PADDING, y + PADDING / 2);
+        if (withRule) {
+            g.setColor(PRINT_RULE); // 본문 위쪽 가는 줄
+            g.drawLine(x + PADDING, y + PADDING / 2, x + w - PADDING, y + PADDING / 2);
+        }
+    }
+
+    // 머리글: 회사마다 다른 모양. (x, y)는 종이 왼쪽 위
+    private void drawHeader(Graphics2D g, int headerStyle, String header, int x, int y) {
+        int left = x + PADDING;
+        int top = y + HEADER_TOP;
+        if (headerStyle == HEADER_SALVEX) {
+            g.setColor(SALVEX_INK);
+            g.fillRect(left, top, SALVEX_BAR_WIDTH, SALVEX_BAR_HEIGHT); // 세로 막대
+            g.setFont(SALVEX_FONT);
+            // 글자를 하나씩 그리면서 글자 폭 + 간격만큼 옮겨서 자간을 넓힌다
+            int cx = left + SALVEX_TEXT_GAP;
+            for (char c : header.toUpperCase().toCharArray()) {
+                g.drawString(String.valueOf(c), cx, top + SALVEX_BASELINE);
+                cx += g.getFontMetrics().charWidth(c) + SALVEX_LETTER_SPACING;
+            }
+            g.fillRect(left, top + SALVEX_RULE_Y, HEADER_RULE_WIDTH, SALVEX_RULE_THICK);
+        } else if (headerStyle == HEADER_BYEOND) {
+            g.setColor(BYEOND_INK);
+            g.fillRect(left, top + BYEOND_MARK_TOP, BYEOND_MARK_SIZE, BYEOND_MARK_SIZE); // 네모 표시
+            g.setFont(BYEOND_FONT);
+            g.drawString(header, left + BYEOND_TEXT_GAP, top + BYEOND_BASELINE);
+            g.setColor(BYEOND_RULE);
+            g.fillRect(left, top + BYEOND_RULE_Y, HEADER_RULE_WIDTH, 1);
+        } else {
+            g.setColor(FOUNDATION_INK);
+            g.setFont(FOUNDATION_FONT);
+            // 가운데 = 종이 왼쪽 + (종이 폭 - 글자 폭) / 2
+            int textX = x + (BOX_WIDTH - g.getFontMetrics().stringWidth(header)) / 2;
+            g.drawString(header, textX, top + FOUNDATION_BASELINE);
+            g.fillRect(left, top + FOUNDATION_RULE_Y, HEADER_RULE_WIDTH, FOUNDATION_RULE_THICK);
+            g.fillRect(left, top + FOUNDATION_RULE2_Y, HEADER_RULE_WIDTH, 1);
+        }
+    }
+
+    // 창명 로고: 종이 오른쪽 아래 구석에 흐린 회색으로. 위에 蒼明, 아래에 작은 창명을 蒼明 가운데에 맞춘다
+    private void drawLogo(Graphics2D g, int x, int y, int w, int h) {
+        g.setColor(LOGO_COLOR);
+        g.setFont(LOGO_HANJA_FONT);
+        int hanjaWidth = g.getFontMetrics().stringWidth(LOGO_HANJA);
+        int hanjaX = x + w - LOGO_RIGHT - hanjaWidth; // 오른쪽 맞추기
+        int hanjaBaseline = y + h - LOGO_HANJA_BOTTOM;
+        g.drawString(LOGO_HANJA, hanjaX, hanjaBaseline);
+
+        g.setFont(LOGO_HANGUL_FONT);
+        int hangulWidth = g.getFontMetrics().stringWidth(LOGO_HANGUL);
+        g.drawString(
+                LOGO_HANGUL,
+                hanjaX + (hanjaWidth - hangulWidth) / 2,
+                hanjaBaseline + LOGO_LINE_GAP);
     }
 
     // 칠판: 그림자 -> 나무 틀 -> 짙은 녹색 판 -> 분필로 지운 흐린 자국 -> 안쪽 윤곽

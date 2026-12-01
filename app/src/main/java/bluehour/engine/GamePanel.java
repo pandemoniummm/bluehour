@@ -218,6 +218,7 @@ public class GamePanel extends JPanel {
                     clueId,
                     script.get(clueId),
                     script.get(clueId + "_TITLE"),
+                    script.get(clueId + "_HEADER"),
                     script.get(CLOSE_HINT_ID));
         } else if (world.needsKeycard()) {
             // 잠긴 문 앞인데 카드키가 없으면 "카드키가 필요합니다"를 띄운다.
