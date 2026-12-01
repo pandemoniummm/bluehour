@@ -1,0 +1,21 @@
+질감 이미지 출처
+
+모두 Poly Haven (https://polyhaven.com), CC0 (출처 표시 없이 자유롭게 사용 가능)
+받은 파일은 1K JPG이고, 용량을 줄이려고 WebP로 다시 압축했다 (색·거칠기 80, 요철 90 품질). 그 밖에는 바꾸지 않았다.
+
+- red_brick_03_diff / nor_gl / rough
+  Red Brick 03 — https://polyhaven.com/a/red_brick_03
+  만든 사람: Rob Tuytel
+  쓰는 곳: 본관 가운데 붉은 벽돌 벽, 앞마당 화단
+
+- concrete_wall_008_diff / nor_gl / rough
+  Concrete Wall 008 — https://polyhaven.com/a/concrete_wall_008
+  만든 사람: Dario Barresi (처리), Charlotte Baglioni (사진)
+  쓰는 곳: 양옆 크림색 동, 시계탑, 차양
+
+- herringbone_brick_diff / nor_gl / rough
+  Herringbone Brick — https://polyhaven.com/a/herringbone_brick
+  만든 사람: Rob Tuytel
+  쓰는 곳: 앞마당 바닥 (벽돌을 ㅅ자로 엇갈려 깐 모양)
+
+건물 생김새는 실제 건물을 참고했지만 학교 이름, 간판, 로고는 넣지 않았다.
