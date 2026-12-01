@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useProgress } from '@react-three/drei';
 import { LIT_FLOORS } from '@/constants';
 import type { FloorId } from '@/constants';
 import type { MoveLabel } from '@/scene/Campus';
@@ -153,6 +154,87 @@ const WIDE_PX = 768; // 이보다 좁은 폰에서는 점과 선 없이 화면 �
 // #endregion
 
 const LABEL_MARGIN = 8; // 첫 화면 층 이름표가 화면 가장자리에서 떨어지는 거리(px)
+// #region 로딩 화면 (기록처럼 쌓이는 다섯 단계 + 진행률 막대)
+// 질감 사진을 불러오는 동안 0~90%, 사진을 다 받고 셰이더를 준비하는 동안 90~100%.
+// 단계는 진행률 구간마다 하나. 끝난 단계는 체크 표시와 함께 위에 남고, 지금 단계만 깜빡인다
+const LOAD_SHARE = 0.9; // 사진 불러오기가 차지하는 몫
+const LOAD_STEPS = [
+  { from: 0, doing: '봉쇄된 건물에 접근하는 중', done: '봉쇄된 건물 접근' },
+  { from: 20, doing: '정문 셔터 틈을 살피는 중', done: '정문 셔터 틈 확인' },
+  { from: 45, doing: 'CCTV 사각지대를 찾는 중', done: 'CCTV 사각지대 확인' },
+  {
+    from: 70,
+    doing: '경비 로봇의 순찰을 피하는 중',
+    done: '경비 로봇 순찰 회피',
+  },
+  { from: 90, doing: '잠긴 문을 여는 중', done: '잠긴 문 해제' },
+];
+
+/** 로딩 화면: 진행률 막대와 기록처럼 쌓이는 단계 */
+function Loading({ ready }: { ready: boolean }) {
+  const { progress } = useProgress();
+  const percent = ready
+    ? 100
+    : Math.floor(Math.min(progress, 100) * LOAD_SHARE);
+  const current = LOAD_STEPS.findLastIndex((s) => percent >= s.from);
+  return (
+    <div
+      className={cn(
+        'fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-[#0A1426] px-8 transition-opacity duration-1000',
+        ready ? 'pointer-events-none opacity-0' : 'opacity-100',
+      )}
+    >
+      <p className="font-serif text-lg tracking-[0.3em] text-white/80">
+        BLUE HOUR
+      </p>
+      <div className="w-full max-w-72">
+        {/* 다섯 줄 높이를 미리 잡아 둬서, 줄이 늘어도 제목과 막대가 움직이지 않는다 */}
+        <ol className="min-h-32 space-y-1.5 text-sm" aria-live="polite">
+          {LOAD_STEPS.slice(0, current + 1).map((step, i) => {
+            const done = ready || i < current;
+            return (
+              <li
+                key={step.done}
+                className={cn(
+                  'flex items-center gap-2.5',
+                  done ? 'text-white/45' : 'text-white/90',
+                )}
+              >
+                <span
+                  aria-hidden
+                  className={cn(
+                    'w-3 text-center',
+                    done ? 'text-[#9FD4E8]' : 'log-blink text-white',
+                  )}
+                >
+                  {done ? '✓' : '·'}
+                </span>
+                {done ? step.done : step.doing}
+              </li>
+            );
+          })}
+        </ol>
+        <div
+          className="mt-4 h-0.5 overflow-hidden rounded-full bg-white/10"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={percent}
+        >
+          <div
+            className="h-full bg-[#9FD4E8] transition-[width] duration-300"
+            style={{ width: `${percent}%` }}
+          />
+        </div>
+        <p className="mt-2 text-right font-mono text-xs text-white/50 tabular-nums">
+          {percent}%
+        </p>
+      </div>
+    </div>
+  );
+}
+// #endregion
+
 const WHEEL_MIN = 4; // 이보다 작은 휠 움직임은 무시 (트랙패드 잔떨림)
 const STEP_LOCK_MS = 900; // 한 구간 넘어가는 동안 다음 휠을 받지 않는다
 
@@ -586,20 +668,7 @@ function App() {
       <Hud stop={stop} />
 
       {/* 로딩 화면: 3D가 처음 그려질 때까지 */}
-      <div
-        className={cn(
-          'fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-[#0A1426] transition-opacity duration-1000',
-          ready ? 'pointer-events-none opacity-0' : 'opacity-100',
-        )}
-      >
-        <p className="font-serif text-lg tracking-[0.3em] text-white/80">
-          BLUE HOUR
-        </p>
-        <div className="h-px w-40 overflow-hidden bg-white/10">
-          <div className="loading-bar h-full w-1/3 bg-[#9FD4E8]" />
-        </div>
-        <p className="text-sm text-white/50">건물에 다가가는 중</p>
-      </div>
+      <Loading ready={ready} />
     </main>
   );
 }

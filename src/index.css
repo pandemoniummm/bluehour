@@ -40,20 +40,17 @@ html.looking * {
   user-select: none;
 }
 
-/* 로딩 화면의 짧은 선이 왼쪽에서 오른쪽으로 계속 지나간다 */
-.loading-bar {
-  animation: loading 1.4s ease-in-out infinite;
+/* 로딩 화면 기록에서 지금 단계 표시가 깜빡인다 (커서처럼 켜졌다 꺼졌다) */
+.log-blink {
+  animation: log-blink 1s steps(2, start) infinite;
 }
-@keyframes loading {
-  from {
-    transform: translateX(-100%);
-  }
+@keyframes log-blink {
   to {
-    transform: translateX(300%);
+    visibility: hidden;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .loading-bar {
+  .log-blink {
     animation: none;
   }
 }
