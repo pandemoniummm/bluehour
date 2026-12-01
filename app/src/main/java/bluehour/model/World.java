@@ -33,6 +33,9 @@ public class World {
 
     // 디버그용 시작 층 (0 = 1층, 1 = 8층, 2 = 3층, 3 = 지하). 녹화 전에 꼭 0으로 돌린다
     private static final int DEBUG_START_FLOOR = 0;
+
+    // 카드키를 대고 나서 잠긴 문이 실제로 열리기까지 걸리는 시간(초). 그동안 화면은 카드키 삑삑 소리를 낸다
+    private static final double UNLOCK_DELAY = 0.65;
     // #endregion
 
     // #region 게임 상태
@@ -54,6 +57,12 @@ public class World {
     // 화면이 지난 프레임 값과 비교해서 "방금 열렸다"를 알고 소리를 낸다 (로직은 소리를 모른다)
     private int doorsOpened;
     private int doorsUnlocked;
+    // 열리기를 기다리는 잠긴 문. unlockFloor가 null이면 기다리는 문이 없다.
+    // Thread.sleep으로 기다리면 게임 전체(그리기, 키 입력)가 멈춰서, 남은 시간을 update마다 dt만큼 줄인다
+    private Floor unlockFloor;
+    private int unlockX;
+    private int unlockY;
+    private double unlockTimeLeft;
 
     // #endregion
 
@@ -82,6 +91,7 @@ public class World {
         keycards = 0;
         doorsOpened = 0;
         doorsUnlocked = 0;
+        unlockFloor = null; // 열리기를 기다리던 문도 없던 일로
         openClueId = null;
         wasInteract = false;
         events.clear();
@@ -152,6 +162,16 @@ public class World {
         boolean interactPressed = input.isInteract() && !wasInteract;
         wasInteract = input.isInteract();
 
+        // 카드키를 댄 문: 남은 시간을 줄이다가 다 되면 그때 연다 (단서를 보는 중에도 시간은 흐른다)
+        if (unlockFloor != null) {
+            unlockTimeLeft -= dt;
+            if (unlockTimeLeft <= 0) {
+                unlockFloor.unlockDoor(unlockX, unlockY);
+                doorsOpened++; // 화면이 이걸 보고 이때 문 소리를 낸다
+                unlockFloor = null;
+            }
+        }
+
         if (openClueId != null) {
             if (interactPressed) {
                 openClueId = null; // E로 닫기
@@ -199,11 +219,15 @@ public class World {
         } else if (floor.isKeycard(frontX, frontY)) {
             floor.removeKeycard(frontX, frontY);
             keycards++;
-        } else if (floor.isLockedDoor(frontX, frontY) && keycards > 0) {
-            floor.unlockDoor(frontX, frontY);
+        } else if (floor.isLockedDoor(frontX, frontY) && keycards > 0 && unlockFloor == null) {
+            // 바로 열지 않고 UNLOCK_DELAY 뒤에 열리게 예약만 한다 (update가 시간을 센다).
+            // unlockFloor == null: 기다리는 동안 E를 또 눌러도 카드키를 한 장 더 쓰지 않게
             keycards--;
-            doorsOpened++;
-            doorsUnlocked++;
+            doorsUnlocked++; // 화면이 이걸 보고 카드키 삑삑 소리를 낸다
+            unlockFloor = floor;
+            unlockX = frontX;
+            unlockY = frontY;
+            unlockTimeLeft = UNLOCK_DELAY;
         }
     }
 
@@ -217,7 +241,8 @@ public class World {
 
     /** 앞이 잠긴 문인데 카드키가 없는지. 화면이 '카드키가 필요합니다'를 띄울지 정할 때 읽기만 한다. */
     public boolean needsKeycard() {
-        return getFloor().isLockedDoor(frontX(), frontY()) && keycards == 0;
+        // unlockFloor == null: 카드키를 대고 열리기를 기다리는 동안은 "카드키가 필요합니다"를 띄우지 않는다
+        return getFloor().isLockedDoor(frontX(), frontY()) && keycards == 0 && unlockFloor == null;
     }
 
     // 바라보는 방향으로 한 칸 앞의 칸 번호. interact, canInteract, needsKeycard가 같이 쓴다.
