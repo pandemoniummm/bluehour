@@ -81,6 +81,7 @@ public class GamePanel extends JPanel {
     private int lastDoorsOpened;
     private int lastDoorsUnlocked;
     private String lastClueId;
+
     // #endregion
 
     // #region 게임 루프
@@ -142,6 +143,18 @@ public class GamePanel extends JPanel {
 
         // FRAME_MS마다 tick()을 부른다. ActionListener는 메서드가 하나라 람다로 짧게 쓴다
         timer = new Timer(FRAME_MS, e -> tick());
+    }
+
+    /**
+     * 설정 음량(0.0~1.0)을 소리에 적용한다. 배경음과 효과음을 따로 받는다.
+     * 켤 때와 설정 BACK 때 GameWindow가 부른다 (설정 화면 값을 읽는 건 창 몫이라 여기는 숫자만 받는다)
+     */
+    public void setVolumes(double bgm, double sfx) {
+        ambient.setVolume(bgm);
+        doorSound.setVolume(sfx);
+        keycardSound.setVolume(sfx);
+        elevatorSound.setVolume(sfx);
+        paperSound.setVolume(sfx);
     }
 
     /** 루프 시작. 창이 화면에 뜬 다음에 부른다 (포커스 요청은 창이 보여야 먹힌다) */

@@ -5,14 +5,19 @@ import java.io.InputStream;
 import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.Clip;
+import javax.sound.sampled.FloatControl;
 
 /**
- * 소리 파일 하나. 만들 때 한 번 읽어 두고 play(한 번), loop(계속 반복), stop만 한다.
+ * 소리 파일 하나. 만들 때 한 번 읽어 두고 play(한 번), loop(계속 반복), stop, setVolume(크기)만 한다.
  * 재생할 때마다 파일을 읽으면 소리가 늦게 나서 처음에 다 읽어 둔다.
  * 파일을 못 읽으면 에러만 한 줄 찍고 조용히 넘어간다 (소리 때문에 게임이 멈추면 안 된다).
  * Clip은 study.md의 자습 3 (WAV 16비트 44.1kHz)
  */
 public class Sound {
+
+    // 크기 배율 -> 데시벨: 20 × log10(배율)
+    private static final double DB_PER_DECADE = 20.0;
+
     // 못 읽었으면 null. 아래 메서드들은 null이면 아무것도 안 한다
     private final Clip clip;
 
@@ -65,5 +70,15 @@ public class Sound {
             return;
         }
         clip.stop();
+    }
+
+    /** 크기 0.0(무음) ~ 1.0(원래 크기). 설정의 음량 값을 받는다 */
+    public void setVolume(double gain) {
+        if (clip == null || !clip.isControlSupported(FloatControl.Type.MASTER_GAIN)) {
+            return; // 못 읽었거나 이 장치가 음량 조절을 못 하면 그냥 둔다
+        }
+        FloatControl control = (FloatControl) clip.getControl(FloatControl.Type.MASTER_GAIN);
+        double db = gain > 0 ? DB_PER_DECADE * Math.log10(gain) : control.getMinimum();
+        control.setValue((float) Math.max(control.getMinimum(), db));
     }
 }
