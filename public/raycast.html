@@ -198,6 +198,9 @@ ol.log .n { color: var(--muted); text-align: right; }
     <div class="eyebrow">BLUE HOUR · engine · RaycastRenderer</div>
     <h1>DDA 광선 실험실</h1>
     <p class="lede">화면 세로줄 하나마다 광선을 한 개 쏴서, 칸 경계선(줄눈)을 하나씩 넘으며 벽을 찾는 과정을 눈으로 따라가요. 변수 이름과 식은 <code>RaycastRenderer</code>, <code>Player</code>, <code>Floor</code>와 똑같고, 지도는 <code>maps/8f.txt</code>예요.</p>
+    <!-- 출처: RaycastRenderer.java·docs/dev/study.md와 같은 튜토리얼 -->
+    <p class="lede" style="margin-top: 8px">DDA 방법과 변수 이름(<code>deltaDist</code>, <code>sideDist</code>, <code>perpWallDist</code>)은 <a href="https://lodev.org/cgtutor/raycasting.html" target="_blank" rel="noopener noreferrer" style="color: var(--accent); font-weight: 600; text-underline-offset: 3px">Lode Vandevenne의 레이캐스팅 튜토리얼(영어)</a>에서 따왔어요. 원리를 더 자세히 보려면 원문을 읽어 보세요.</p>
+    <p class="lede" style="font-size: 13px; opacity: 0.7">설명용 시뮬레이터 (AI 제작)</p>
     <div class="keys">
       <span><kbd>←</kbd> <kbd>→</kbd> 돌기</span>
       <span><kbd>W</kbd> <kbd>S</kbd> 앞뒤</span>
