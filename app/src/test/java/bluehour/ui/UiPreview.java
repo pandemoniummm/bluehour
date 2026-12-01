@@ -1,6 +1,8 @@
 package bluehour.ui;
 
+import bluehour.model.Script;
 import java.awt.Dimension;
+import java.io.IOException;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 
@@ -10,14 +12,17 @@ public class UiPreview {
     private static final int WIDTH = 1280;
     private static final int HEIGHT = 720;
 
-    public static void main(String[] args) {
+    // Script.load가 파일을 못 읽으면 IOException을 던지므로 main에 throws를 붙인다
+    public static void main(String[] args) throws IOException {
+        Script script = Script.load("/script/script.txt"); // 엔딩처럼 대본이 필요한 화면용
+
         // 화면 목록. 새 화면을 만들면 여기에 한 줄 추가한다
         // JPanel screen = new Menu(WIDTH, HEIGHT);
         // JPanel screen = new Settings(WIDTH, HEIGHT);
         // JPanel screen = new Pause(WIDTH, HEIGHT);
         // JPanel screen = new Exit(WIDTH, HEIGHT, Exit.QUIT_GAME_MESSAGE);
         // JPanel screen = new Exit(WIDTH, HEIGHT, Exit.TO_MAIN_MENU_MESSAGE);
-        JPanel screen = new EndingScreen(); // 임시 엔딩 화면 (민지 화면으로 바꿀 자리)
+        JPanel screen = new EndingScreen(script);
 
         JFrame frame = new JFrame("UI 미리보기");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
