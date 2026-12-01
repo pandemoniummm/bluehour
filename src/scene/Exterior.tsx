@@ -95,8 +95,8 @@ const PARALLAX_Y = 0.5;
 const UP = new Vector3(0, 1, 0);
 const READY_FRAMES = 3; // 이만큼 그린 뒤 로딩 화면을 걷는다
 const ANTIALIAS_SAMPLES = 4; // 계단 방지 표본 수 (0이면 가장자리가 톱니처럼 보인다)
-// 손가락으로 쓰는 기기(폰·태블릿). 화면이 촘촘해서 계단 방지가 거의 티가 안 나고 무겁기만 해서 끈다.
-// 빛 번짐도 절반 크기로 계산한다
+// 손가락으로 쓰는 기기(폰·태블릿). 빛 번짐은 절반 크기로 계산한다 (계단 방지는 폰에서도 켠다.
+// 끄니 건물 모서리와 창틀이 지글거렸다)
 const TOUCH =
   typeof window !== 'undefined' &&
   window.matchMedia('(pointer: coarse)').matches;
@@ -542,7 +542,7 @@ export function Exterior({
 
       {/* 빛 번짐만 남긴다. 화면 가장자리 어둡게는 CSS(App)로 한다.
           계단 방지(MSAA)는 화면이 바뀔 때만 그리므로 켜 둬도 부담이 작다 */}
-      <EffectComposer multisampling={TOUCH ? 0 : ANTIALIAS_SAMPLES}>
+      <EffectComposer multisampling={ANTIALIAS_SAMPLES}>
         <Bloom
           mipmapBlur
           resolutionScale={BLOOM_SCALE}

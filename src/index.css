@@ -19,6 +19,20 @@ html {
   touch-action: pan-y;
 }
 
+/* 폰·태블릿: 손가락 스크롤을 막고 아래 이동 막대(이전·다음 버튼)로만 구간을 넘긴다.
+   손으로 스크롤하면 두 구간 사이에서 멈춰 층 설명이 반쯤 걸친 채 남는다.
+   화면을 끌면 둘러보기만 한다 (브라우저가 손가락 움직임을 가져가지 않게 touch-action: none) */
+@media (pointer: coarse) {
+  html,
+  body {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  html {
+    touch-action: none;
+  }
+}
+
 /* 끌어서 둘러보는 중 */
 html.looking,
 html.looking * {

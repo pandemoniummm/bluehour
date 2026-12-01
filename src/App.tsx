@@ -456,7 +456,13 @@ function App() {
           </p>
         </header>
         <p className="absolute bottom-24 left-1/2 w-[calc(100%-2rem)] max-w-max -translate-x-1/2 rounded-3xl border border-white/15 bg-white/8 px-5 py-2.5 text-center text-sm font-semibold backdrop-blur-md md:bottom-24 md:rounded-full md:whitespace-nowrap">
-          스크롤해서 8층부터 내려가 보세요. 화면을 끌면 둘러볼 수 있어요
+          {/* 폰은 스크롤이 막혀 있어서 버튼 안내, PC는 스크롤 안내 */}
+          <span className="pointer-coarse:hidden">
+            스크롤해서 8층부터 내려가 보세요. 화면을 끌면 둘러볼 수 있어요
+          </span>
+          <span className="hidden pointer-coarse:inline">
+            아래 › 버튼으로 8층부터 내려가 보세요. 화면을 끌면 둘러볼 수 있어요
+          </span>
         </p>
       </section>
 
