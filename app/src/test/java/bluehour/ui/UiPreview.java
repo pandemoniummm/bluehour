@@ -22,7 +22,7 @@ public class UiPreview {
         // JPanel screen = new Pause(WIDTH, HEIGHT);
         // JPanel screen = new Exit(WIDTH, HEIGHT, Exit.QUIT_GAME_MESSAGE);
         // JPanel screen = new Exit(WIDTH, HEIGHT, Exit.TO_MAIN_MENU_MESSAGE);
-        JPanel screen = new EndingScreen(script);
+        JPanel screen = new EndingScreen(script, () -> System.out.println("엔딩 끝"));
 
         JFrame frame = new JFrame("UI 미리보기");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
