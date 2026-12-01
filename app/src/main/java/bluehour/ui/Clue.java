@@ -180,6 +180,13 @@ public class Clue {
     private static final int LOGO_LINE_GAP = 16; // 蒼明 기준선 ~ 창명 기준선
     // #endregion
 
+    // #region 작은 글씨
+    private static final String[] SMALL_IDS = {"N_PROLOGUE_REQUEST"}; // 맨 아래 작은 글씨가 있는 문서
+    private static final int SMALL_SIZE = 14; // 프롤로그(10)보다 종이가 커서 조금 크게
+    private static final int SMALL_BOTTOM = 26; // 종이 아래 끝 ~ 작은 글씨 기준선 (로고 蒼明 줄과 비슷한 높이)
+    private static final Color SMALL_INK = new Color(60, 60, 60); // 프롤로그 의뢰서와 같은 회색
+    // #endregion
+
     // #region 글꼴과 단서별 모양
     // 글꼴 파일 세 개. 모두 SIL OFL 1.1이고, 라이선스는 같은 폴더의 *-OFL.txt
     private static final String HANDWRITTEN_FONT_PATH = "/font/EastSeaDokdo-Regular.ttf"; // 손글씨
@@ -241,6 +248,8 @@ public class Clue {
                     PRINTED_FONT_PATH,
                     LOGO_HANGUL_SIZE,
                     new Font("Serif", Font.PLAIN, LOGO_HANGUL_SIZE));
+    private static final Font SMALL_FONT =
+            loadFont(PRINTED_FONT_PATH, SMALL_SIZE, new Font("Serif", Font.PLAIN, SMALL_SIZE));
 
     // #endregion
 
@@ -307,6 +316,7 @@ public class Clue {
      * id로 모양과 글꼴이 정해진다. text는 대본의 문장, title은 단서 이름표(없으면 null),
      * header는 문서 머리글(회사 이름, 대본의 ID_HEADER), hint는 닫기 안내 문구.
      * 머리글은 회사 문서 세 장(SALVEX_IDS 등)에만 그리고, 나머지 단서에서는 header를 쓰지 않는다.
+     * small은 문서 맨 아래 작은 글씨(대본의 ID_SMALL). SMALL_IDS 문서에만 그리고, 나머지는 small을 쓰지 않는다.
      * 이름표는 상자 아래 왼쪽, 닫기 안내는 상자 아래 오른쪽에 그린다
      */
     public void paint(
@@ -317,11 +327,13 @@ public class Clue {
             String text,
             String title,
             String header,
+            String small,
             String hint) {
         int style = styleOf(id);
         Font font = fontOf(id, style);
         int headerStyle = headerOf(id);
         boolean hasHeader = headerStyle != HEADER_NONE && header != null;
+        boolean hasSmall = hasHeader && contains(SMALL_IDS, id);
         boolean steady = font == PRINTED_FONT || style == STYLE_TERMINAL; // 글자가 흔들리지 않는 글꼴
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setRenderingHint(
@@ -359,6 +371,9 @@ public class Clue {
             if (hasHeader) { // 종이와 같이 기울어진 채로 머리글과 로고를 얹는다
                 drawHeader(g, headerStyle, header, boxX, boxY);
                 drawLogo(g, boxX, boxY, BOX_WIDTH, boxHeight);
+            }
+            if (hasSmall) {
+                drawSmall(g, small, boxX, boxY, boxHeight);
             }
         }
 
@@ -520,6 +535,14 @@ public class Clue {
                 LOGO_HANGUL,
                 hanjaX + (hanjaWidth - hangulWidth) / 2,
                 hanjaBaseline + LOGO_LINE_GAP);
+    }
+
+    // 맨 아래 작은 글씨: 종이 왼쪽 아래에 회색으로. 오른쪽 아래 로고와 같은 줄에 나란히 놓인다
+    private void drawSmall(Graphics2D g, String small, int x, int y, int h) {
+        g.setFont(SMALL_FONT);
+        g.setColor(SMALL_INK);
+        // 왼쪽은 본문 시작과 맞추고, 높이는 종이 아래 끝에서 SMALL_BOTTOM만큼 위 (drawString의 y는 글자 바닥선)
+        g.drawString(small, x + PADDING, y + h - SMALL_BOTTOM);
     }
 
     // 칠판: 그림자 -> 나무 틀 -> 짙은 녹색 판 -> 분필로 지운 흐린 자국 -> 안쪽 윤곽
