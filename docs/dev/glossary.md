@@ -56,7 +56,7 @@
 
 ## 4. 레이캐스팅 렌더러
 
-`RaycastRenderer`의 `[1]`~`[5]` 단계에 나오는 용어. 한 걸음씩 보려면 `claude-samples/explainer/raycast-dda.html`을 브라우저로 연다.
+`RaycastRenderer`의 `[1]`~`[5]` 단계에 나오는 용어. 한 걸음씩 보려면 [DDA 광선 실험실](https://pandemoniummm.github.io/bluehour/raycast.html)을 브라우저로 연다 (원본은 `gh-pages` 브랜치의 `public/raycast.html`).
 
 | 용어 | 한 줄 설명 |
 | --- | --- |
