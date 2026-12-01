@@ -202,7 +202,6 @@ public class PrologueScreen extends JPanel {
     private final String header;
     private final String request;
     private final String small;
-    private final Runnable onFinished;
 
     private final Timer waitTimer;
     private boolean captionVisible; // 무전 자막이 떠 있는지. paintComponent는 이 값만 읽는다
@@ -214,7 +213,6 @@ public class PrologueScreen extends JPanel {
         header = script.get(HEADER_ID);
         request = script.get(REQUEST_ID);
         small = script.get(SMALL_ID);
-        this.onFinished = onFinished;
 
         // WAIT_MILLIS 뒤에 한 번만 울려서 자막을 켠다 (setRepeats(false): 반복하지 않음)
         waitTimer =
