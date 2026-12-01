@@ -23,7 +23,7 @@ import java.awt.image.BufferedImage;
  * <p>
  * 참고: Lode Vandevenne의 레이캐스팅 튜토리얼 https://lodev.org/cgtutor/raycasting.html
  *      (DDA 방법과 변수 이름 deltaDist, sideDist, perpWallDist, wallX를 여기서 따왔다)
- *      docs/dev/study.md 3번, claude-samples/explainer/raycast-dda.html (브라우저로 열어 한 걸음씩 볼 수 있다)
+ *      docs/dev/study.md 3번, DDA 광선 실험실 https://pandemoniummm.github.io/bluehour/raycast.html (브라우저로 열어 한 걸음씩 볼 수 있다)
  */
 public class RaycastRenderer {
     // #region 해상도
