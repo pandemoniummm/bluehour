@@ -11,7 +11,7 @@ import javax.swing.SwingConstants;
 
 /**
  * 설정 화면. 전체 음량, 배경음, 효과음, 감도를 슬라이더로 조절한다.
- * 이 클래스는 값을 들고 있기만 한다. 값을 실제로 쓰는 곳(사운드 재생, 회전 속도)은 GamePanel 등이 getter로 읽는다.
+ * 이 클래스는 값을 들고 있기만 한다. 켤 때와 BACK 때 GameWindow가 getter로 읽어 게임(소리 크기, 회전 속도)에 넘긴다.
  */
 public class Settings extends JPanel {
 

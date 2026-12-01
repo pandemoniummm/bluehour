@@ -61,7 +61,7 @@ public class GameWindow extends JFrame {
         setResizable(false);
 
         // 아래 화면들은 카드로 넣고 버튼을 연결하는 데만 쓰고 생성자 밖에서는 안 쓰니 지역 변수로 둔다
-        // (감도 값은 설정의 BACK 버튼 람다에서 바로 World에 넘겨서 settings도 지역 변수로 충분하다)
+        // (설정 값은 아래 applySettings 람다가 게임에 넘겨서 settings도 지역 변수로 충분하다)
         Menu menu = new Menu(WINDOW_WIDTH, WINDOW_HEIGHT);
         Settings settings = new Settings(WINDOW_WIDTH, WINDOW_HEIGHT);
         // 종료 확인 화면(민지). 세 번째 인자는 띄울 문구
@@ -119,6 +119,16 @@ public class GameWindow extends JFrame {
         root.add(ending, ENDING_CARD);
         root.add(prologue, PROLOGUE_CARD);
 
+        // 설정 값(음량, 감도)을 게임에 넘기는 일. 켤 때 한 번, 설정 BACK마다 한 번
+        Runnable applySettings =
+                () -> {
+                    panel.setVolumes(settings.getBgmGain(), settings.getSfxGain());
+                    radio.setVolume(settings.getSfxGain()); // 프롤로그 무전도 효과음
+                    world.setTurnSensitivity(
+                            (double) settings.getSensitivity() / Settings.SENSITIVITY_DEFAULT);
+                };
+        applySettings.run(); // 켤 때 기본값(전체 80 × 배경 70 등)을 바로 적용
+
         // 창 안쪽을 정확히 1280×720으로 만든다. setSize(1280, 720)은 제목 표시줄과 테두리까지
         // 포함한 크기라 안쪽이 약 1264×681로 작아져서, 화면이 찌그러지고 메뉴 버튼이 치우쳤다.
         // Dimension은 가로·세로 두 숫자를 묶은 크기 값이다
@@ -155,9 +165,7 @@ public class GameWindow extends JFrame {
         settings.getBackButton()
                 .addActionListener(
                         e -> {
-                            world.setTurnSensitivity(
-                                    (double) settings.getSensitivity()
-                                            / Settings.SENSITIVITY_DEFAULT);
+                            applySettings.run();
                             cards.show(root, settingsBackCard);
                             // 게임으로 돌아갈 때 ESC가 먹게 포커스를 가져온다. 메뉴로 갈 때는 아무 일 없음
                             panel.requestFocusInWindow();
