@@ -1,0 +1,60 @@
+BLUE HOUR
+Copyright (c) 2026 8조 수도(sudo): 변지환, 권량현, 김민지
+All rights reserved.
+
+1. Ownership
+   - World, story, characters, setting, names, and dialogue, including the
+     planning documents in docs/game/ and the script in
+     app/src/main/resources/script/: Copyright (c) 2026 변지환.
+   - Source code, maps, and in-game art: Copyright (c) 2026 변지환, 권량현, 김민지.
+
+2. What you may do
+   - View this repository on GitHub, as allowed by GitHub's Terms of Service.
+   - Download the official release builds and play them for personal,
+     non-commercial use.
+
+3. What you may not do without written permission
+   - Copy, modify, redistribute, or sell the code, builds, or any part of them.
+   - Use the world, story, characters, names, or dialogue in other works.
+
+4. Third-party materials (not covered by the above; their own licenses apply)
+   - Fonts (Pretendard, Noto Serif KR, East Sea Dokdo): SIL Open Font License 1.1.
+     See app/src/main/resources/font/*-OFL.txt.
+   - Sound effects: CC0 1.0. See app/src/main/resources/sounds/CREDITS.txt.
+   - Java runtime bundled in release builds (OpenJDK, Eclipse Temurin):
+     GPL v2 with Classpath Exception. See runtime/legal/ in the build.
+
+5. No warranty
+   This software is provided "as is", without warranty of any kind.
+
+Contact: https://github.com/pandemoniummm
+
+---------------------------------------------------------------------
+
+[한국어]
+
+BLUE HOUR
+저작권 (c) 2026 8조 수도(sudo): 변지환, 권량현, 김민지
+모든 권리 보유.
+
+1. 권리자
+   - 세계관, 스토리, 등장인물, 설정, 이름, 대사(docs/game/ 기획 문서,
+     app/src/main/resources/script/ 대사 포함): 변지환
+   - 소스 코드, 맵, 게임 안 그림: 변지환, 권량현, 김민지 공동
+
+2. 허용하는 것
+   - GitHub 이용약관이 허용하는 범위에서 이 저장소를 보는 것
+   - 공식 릴리스 파일을 받아 개인적·비상업적으로 플레이하는 것
+
+3. 서면 허락 없이 할 수 없는 것
+   - 코드, 실행 파일, 그 일부를 복사·수정·재배포·판매하는 것
+   - 세계관, 스토리, 등장인물, 이름, 대사를 다른 작품에 쓰는 것
+
+4. 제3자 자료 (위 내용과 별개로 각자의 라이선스를 따름)
+   - 글꼴(Pretendard, Noto Serif KR, East Sea Dokdo): SIL Open Font License 1.1
+   - 효과음: CC0 1.0 (sounds/CREDITS.txt)
+   - 릴리스에 들어간 자바 실행 환경(OpenJDK, Eclipse Temurin):
+     GPL v2 + Classpath Exception (빌드의 runtime/legal/)
+
+5. 보증 없음
+   이 소프트웨어는 있는 그대로 제공되며, 어떤 보증도 하지 않습니다.
