@@ -10,6 +10,31 @@ const VIDEO_URL = 'https://youtu.be/7ReHFfc3dc0';
 const REPO_URL = 'https://github.com/pandemoniummm/bluehour';
 const RAYCAST_URL = `${import.meta.env.BASE_URL}raycast.html`;
 
+// #region 게임 내려받기 (GitHub 릴리스)
+// 파일 이름에 버전이 들어 있어서(BLUEHOUR-v1.0.0-windows.zip) 기본 주소는 이 버전으로 둔다.
+// 페이지를 열면 최신 릴리스를 물어봐서, 새 버전이 나왔으면 그 파일로 바꾼다 (물어보기에 실패해도 기본 주소로 받는다)
+const GAME_VERSION = 'v1.0.0';
+const RELEASES = 'https://github.com/pandemoniummm/bluehour/releases';
+const LATEST_API =
+  'https://api.github.com/repos/pandemoniummm/bluehour/releases/latest';
+const GAME_FILES = {
+  windows: `${RELEASES}/download/${GAME_VERSION}/BLUEHOUR-${GAME_VERSION}-windows.zip`,
+  mac: `${RELEASES}/download/${GAME_VERSION}/BLUEHOUR-${GAME_VERSION}-mac-arm64.zip`,
+};
+type GameOs = keyof typeof GAME_FILES;
+// 지금 보고 있는 컴퓨터. 그 버튼만 채워서 강조하고 실행 안내도 그것만 보여 준다. 폰·태블릿은 둘 다 그대로
+const VISITOR_OS: GameOs | null = (() => {
+  if (typeof window === 'undefined') return null;
+  if (window.matchMedia('(hover: none) and (pointer: coarse)').matches) {
+    return null;
+  }
+  const platform = navigator.platform.toLowerCase();
+  if (platform.includes('win')) return 'windows';
+  if (platform.includes('mac')) return 'mac';
+  return null;
+})();
+// #endregion
+
 // 스크롤 구간 순서: 0 정문, 1~3 층(LIT_FLOORS 순서), 4 안내
 const FIRST_FLOOR_STOP = 1;
 const floorOfStop = (stop: number): FloorId | null =>
@@ -234,6 +259,122 @@ function Loading({ ready }: { ready: boolean }) {
   );
 }
 // #endregion
+
+/** 윈도우·맥 로고 (버튼 안 작은 아이콘) */
+function OsIcon({ os }: { os: GameOs }) {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      className="size-4 shrink-0 md:size-5"
+      fill="currentColor"
+    >
+      {os === 'windows' ? (
+        <path d="M0 3.4 9.8 2v9.5H0zM11 1.8 24 0v11.4H11zM0 12.5h9.8V22L0 20.6zM11 12.6h13V24l-13-1.8z" />
+      ) : (
+        <path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701" />
+      )}
+    </svg>
+  );
+}
+
+const DOWNLOAD_BUTTON =
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border px-5 text-sm font-semibold [text-shadow:none] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9FD4E8] md:min-h-12 md:px-6 md:text-base';
+
+/**
+ * 게임 내려받기: 윈도우·맥 버튼 두 개와 처음 실행 안내.
+ * 보고 있는 컴퓨터의 버튼은 채우고, 다른 쪽은 테두리만 둔다
+ */
+function GameDownloads() {
+  const [release, setRelease] = useState({
+    version: GAME_VERSION,
+    files: GAME_FILES,
+    notes: `${RELEASES}/tag/${GAME_VERSION}`, // 릴리스 노트 (설치·실행 자세한 안내)
+  });
+  useEffect(() => {
+    // 최신 릴리스의 파일 주소로 바꾼다 (윈도우·맥 zip을 이름으로 찾는다)
+    fetch(LATEST_API)
+      .then((r) => (r.ok ? r.json() : null))
+      .then(
+        (
+          latest: {
+            tag_name?: string;
+            html_url?: string;
+            assets?: { name: string; browser_download_url: string }[];
+          } | null,
+        ) => {
+          const assets = latest?.assets ?? [];
+          const find = (part: string) =>
+            assets.find((a) => a.name.includes(part))?.browser_download_url;
+          const windows = find('windows');
+          const mac = find('mac');
+          if (latest?.tag_name && latest.html_url && windows && mac) {
+            setRelease({
+              version: latest.tag_name,
+              files: { windows, mac },
+              notes: latest.html_url,
+            });
+          }
+        },
+      )
+      .catch(() => {});
+  }, []);
+
+  const buttons: { os: GameOs; label: string }[] = [
+    { os: 'windows', label: 'Windows' },
+    { os: 'mac', label: 'macOS' },
+  ];
+  const tips: Record<GameOs, string> = {
+    windows:
+      'Windows: zip을 풀고 BLUEHOUR 폴더 안 BLUEHOUR.exe를 실행해요. "Windows의 PC 보호" 창이 뜨면 추가 정보 → 실행.',
+    mac: 'macOS: zip을 풀고 BLUEHOUR.app을 우클릭 → 열기. 애플 칩(M1 이후) 맥에서만 돼요.',
+  };
+  return (
+    <div className="mt-4">
+      <div className="flex flex-wrap gap-3">
+        {buttons.map(({ os, label }) => {
+          // 보고 있는 컴퓨터 버튼만 채운다 (폰·알 수 없는 컴퓨터는 둘 다 채운다)
+          const main = VISITOR_OS === null || VISITOR_OS === os;
+          return (
+            <a
+              key={os}
+              href={release.files[os]}
+              className={cn(
+                DOWNLOAD_BUTTON,
+                main
+                  ? 'border-transparent bg-white text-[#06223A] hover:bg-white/85'
+                  : 'border-white/30 text-white hover:border-white/60',
+              )}
+            >
+              <OsIcon os={os} />
+              {label}
+            </a>
+          );
+        })}
+      </div>
+      <p className="mt-2 text-xs text-white/55 md:text-sm">
+        {release.version} · zip 약 35MB · Java 설치 필요 없음
+        {VISITOR_OS === null && ' · PC용 게임이라 PC에서 받으세요'}
+      </p>
+      {/* 처음 실행하는 법은 받는 컴퓨터 것만 (폰에서는 숨긴다. PC에서 받을 때 보면 된다) */}
+      {VISITOR_OS && (
+        <p className="mt-2 text-xs leading-relaxed text-white/65 md:text-sm">
+          {tips[VISITOR_OS]}
+        </p>
+      )}
+      <p className="mt-1 text-xs text-white/55 md:text-sm">
+        자세한 건{' '}
+        <a
+          href={release.notes}
+          className="text-[#9FD4E8] underline-offset-4 hover:underline"
+        >
+          릴리스 노트
+        </a>
+        에서 보세요.
+      </p>
+    </div>
+  );
+}
 
 const WHEEL_MIN = 4; // 이보다 작은 휠 움직임은 무시 (트랙패드 잔떨림)
 const STEP_LOCK_MS = 900; // 한 구간 넘어가는 동안 다음 휠을 받지 않는다
@@ -569,16 +710,18 @@ function App() {
           aria-hidden
           className="pointer-events-none absolute inset-0 bg-linear-to-t from-[#050912]/90 via-[#050912]/55 to-transparent md:bg-linear-to-r md:from-[#050912]/85 md:via-[#050912]/45"
         />
-        <div className="relative w-full max-w-xl [text-shadow:0_1px_14px_rgba(4,8,16,0.9)] md:max-w-3xl">
-          <h2 className="font-serif text-4xl font-bold tracking-[0.06em] md:text-7xl">
+        {/* 폰은 페이지 스크롤을 막아 두었으니, 글이 화면보다 길면 이 상자 안에서만 손가락으로 스크롤한다.
+            아래 끝을 흐리게 해 더 있다는 걸 보이고, 마지막 줄은 아래 여백만큼 올라와 흐림을 벗어난다 */}
+        <div className="relative w-full max-w-xl [text-shadow:0_1px_14px_rgba(4,8,16,0.9)] md:max-w-3xl pointer-coarse:max-h-[calc(100svh-8.5rem)] pointer-coarse:touch-pan-y pointer-coarse:overflow-y-auto pointer-coarse:overscroll-contain pointer-coarse:[mask-image:linear-gradient(to_bottom,black_calc(100%-2.5rem),transparent)] pointer-coarse:pb-8">
+          <h2 className="font-serif text-4xl font-bold tracking-[0.06em] md:text-6xl">
             BLUE HOUR
           </h2>
-          <p className="mt-2 font-serif text-white/80 md:mt-4 md:text-2xl">
+          <p className="mt-2 font-serif text-white/80 md:mt-3 md:text-2xl">
             해가 뜨기 전에, 교수님과 함께 탈출하라
           </p>
 
           {/* 시연 영상과 시뮬레이터: 같은 모양의 큰 버튼 두 개, 옆에 한 줄 설명 */}
-          <ul className="mt-8 flex flex-col gap-5 md:mt-12 md:gap-6">
+          <ul className="mt-8 flex flex-col gap-5 md:mt-7 md:gap-4">
             <li className="flex flex-col gap-2 md:flex-row md:items-center md:gap-6">
               <a href={VIDEO_URL} className={GUIDE_BUTTON}>
                 <svg
@@ -621,14 +764,12 @@ function App() {
             </li>
           </ul>
 
-          <div className="mt-8 border-t border-white/15 pt-5 md:mt-12 md:pt-8">
+          <div className="mt-8 border-t border-white/15 pt-5 md:mt-6 md:pt-5">
             <h3 className="font-serif text-lg font-bold md:text-2xl">
               PC에서 해 보기
             </h3>
-            <p className="mt-1 text-sm text-white/65 md:text-lg">
-              Windows용 실행 파일은 준비 중이에요.
-            </p>
-            <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/80 [text-shadow:none] md:mt-4 md:gap-x-8 md:text-lg">
+            <GameDownloads />
+            <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/80 [text-shadow:none] md:mt-3 md:gap-x-8 md:text-lg">
               <div className="flex items-center gap-2">
                 <dt>
                   <Keys keys={['W', 'A', 'S', 'D']} />
@@ -645,13 +786,19 @@ function App() {
                 <dt>
                   <Keys keys={['E']} />
                 </dt>
-                <dd>살펴보기, 문 열기</dd>
+                <dd>줍기, 문 열기, 단서 보기</dd>
+              </div>
+              <div className="flex items-center gap-2">
+                <dt>
+                  <Keys keys={['ESC']} />
+                </dt>
+                <dd>일시정지</dd>
               </div>
             </dl>
           </div>
 
           {/* 만든 사람은 맨 아래 작게 */}
-          <p className="mt-8 text-sm leading-relaxed text-white/60 md:mt-12 md:text-base">
+          <p className="mt-8 text-sm leading-relaxed text-white/60 md:mt-5 md:text-base">
             <span className="font-semibold text-white/85">8조 수도(sudo)</span>{' '}
             변지환, 권량현, 김민지. Java Swing과 레이캐스팅으로 만든 자바 팀
             프로젝트예요.{' '}
