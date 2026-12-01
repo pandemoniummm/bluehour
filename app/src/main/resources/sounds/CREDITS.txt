@@ -3,4 +3,13 @@
 # 규칙은 저장소 루트 README의 "효과음 넣을 때"
 #
 # 예시
-# door_open.wav | https://freesound.org/... | CC0 | 만든 사람 이름
+# door_open.aiff | https://freesound.org/... | CC0 | 만든 사람 이름
+
+파일명	                출처 링크	                                           라이선스	 만든 사람
+ambient_building.aiff	https://freesound.org/people/richwise/sounds/456207/	CC0/	 richwise
+ambient_building.aiff	https://freesound.org/people/yawfle/sounds/19849/	    CC0	/    yawfle
+door_open.aiff	        https://freesound.org/people/pagancow/sounds/15419/	    CC0	/    pagancow
+keycard_beep.aiff	    https://freesound.org/people/IENBA/sounds/828202/	    CC0/     IENBA
+radio_static.aiff	    https://freesound.org/people/thegoose09/sounds/125392/	CC0/     thegoose09
+paper_rustle.aiff	    https://freesound.org/people/xkeril/sounds/856496/	    CC0	/    xkeril
+elevator_ding.aiff	    https://freesound.org/people/NachtmahrTV/sounds/556700/	CC0	/    NachtmahrTV
