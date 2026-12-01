@@ -149,9 +149,10 @@ const CALLOUT_TOP_MIN = 96; // 화면 위에서 글까지 최소 여백(px)
 const CALLOUT_BOTTOM_GAP = 112; // 아래 이동 막대 위로 띄우는 여백(px)
 const CALLOUT_LEAD = 16; // 층 번호와 선 사이(px)
 const CALLOUT_KNEE = 36; // 선이 점 바로 앞에서 꺾이는 길이(px)
-const WIDE = '(min-width: 768px)'; // 이보다 좁은 폰에서는 점과 선 없이 화면 아래에 글만
+const WIDE_PX = 768; // 이보다 좁은 폰에서는 점과 선 없이 화면 아래에 글만 (md와 같은 폭)
 // #endregion
 
+const LABEL_MARGIN = 8; // 첫 화면 층 이름표가 화면 가장자리에서 떨어지는 거리(px)
 const WHEEL_MIN = 4; // 이보다 작은 휠 움직임은 무시 (트랙패드 잔떨림)
 const STEP_LOCK_MS = 900; // 한 구간 넘어가는 동안 다음 휠을 받지 않는다
 
@@ -230,12 +231,28 @@ function App() {
   const moveLabel: MoveLabel = (id, x, y, visible) => {
     const el = labels.current[id];
     if (!el) return;
-    el.style.transform = `translate3d(${x}px, ${y}px, 0) translateY(-50%)`;
+    // 화면 밖으로 삐져나가지 않게 가장자리 안쪽에 묶는다 (폰 세로 화면은 건물이 화면 폭을 거의 채운다)
+    const width = el.offsetWidth;
+    const left = Math.min(
+      Math.max(x, LABEL_MARGIN),
+      window.innerWidth - width - LABEL_MARGIN,
+    );
+    el.style.transform = `translate3d(${left}px, ${y}px, 0) translateY(-50%)`;
     el.style.visibility = visible ? 'visible' : 'hidden';
   };
 
   // 층 번호 옆에서 선을 그어 장면 속 점(그 층 창 끝)까지 잇고, 글 높이를 점에 맞춘다
+  // 지금 보이는 층 주석 (8F·3F는 스크롤 구간, B1은 카메라 도착으로 정한다)
+  const calloutActive = (id: FloorId) => {
+    const here = FIRST_FLOOR_STOP + LIT_FLOORS.findIndex((f) => f.id === id);
+    return id === 'b1' ? arrived === here : stop === here;
+  };
+
+  // 층 번호 옆에서 선을 그어 장면 속 점(그 층 창 끝)까지 잇고, 글 높이를 점에 맞춘다.
+  // 그릴 때마다 불리니 가볍게: 안 보이는 주석은 건너뛰고, 크기를 다 읽은 다음에 한꺼번에 쓴다
+  // (쓰고 나서 읽으면 브라우저가 그 자리에서 배치를 다시 계산해 스크롤이 끊긴다)
   const moveCallout: MoveLabel = (id, x, y, visible) => {
+    if (!calloutActive(id)) return;
     const c = {
       box: calloutBoxes.current[id],
       number: calloutNumbers.current[id],
@@ -243,26 +260,26 @@ function App() {
       line: calloutLines.current[id],
     };
     if (!c.box || !c.number || !c.dot || !c.line) return;
-    const wide = window.matchMedia(WIDE).matches;
-    c.dot.style.visibility = wide && visible ? 'visible' : 'hidden';
+    const wide = window.innerWidth >= WIDE_PX;
     if (!wide) {
+      c.dot.style.visibility = 'hidden';
       c.box.style.top = '';
       c.line.style.visibility = 'hidden';
       return;
     }
+    // 읽기
     const numberMid = c.number.offsetTop + c.number.offsetHeight / 2;
     const lowest = window.innerHeight - c.box.offsetHeight - CALLOUT_BOTTOM_GAP;
-    const top = Math.min(Math.max(y - numberMid, CALLOUT_TOP_MIN), lowest);
-    c.box.style.top = `${top}px`;
-    c.dot.style.transform = `translate3d(${x}px, ${y}px, 0)`;
     const left = CALLOUT_SIDE[id] === 'left';
-    const startY = top + numberMid;
     const startX = left
       ? c.box.offsetLeft +
         c.number.offsetLeft +
         c.number.offsetWidth +
         CALLOUT_LEAD
       : c.box.offsetLeft - CALLOUT_LEAD;
+    // 계산
+    const top = Math.min(Math.max(y - numberMid, CALLOUT_TOP_MIN), lowest);
+    const startY = top + numberMid;
     const toward = left ? 1 : -1;
     // 점이 글 반대편에 있을 때만 잇는다 (글 뒤로 넘어가면 선이 글을 가로지른다).
     // 점이 글에 가까우면 꺾지 않고 곧게 잇는다
@@ -271,6 +288,10 @@ function App() {
       (x - toward * CALLOUT_KNEE - startX) * toward > 0
         ? x - toward * CALLOUT_KNEE
         : startX;
+    // 쓰기
+    c.dot.style.visibility = visible ? 'visible' : 'hidden';
+    c.box.style.top = `${top}px`;
+    c.dot.style.transform = `translate3d(${x}px, ${y}px, 0)`;
     c.line.style.visibility = reaches ? 'visible' : 'hidden';
     if (reaches) {
       c.line.setAttribute(

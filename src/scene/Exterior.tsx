@@ -47,6 +47,7 @@ export const CAMERA_STOPS: {
   approach?: Vec[];
   retreat?: Vec[];
   pace?: number;
+  fixed?: boolean; // 세로 화면에서도 물러나지 않는다 (좁은 지하처럼 뒤에 벽이 있는 자리)
 }[] = [
   { position: [-3, 1.3, 37], target: [0, 3, 0], fov: 64, shift: 0.64, sway: 1 }, // 안뜰 끝에서 공학관을 올려다보기
   {
@@ -59,6 +60,7 @@ export const CAMERA_STOPS: {
   { position: [18, 9.5, 30], target: [1, 8, 4], fov: 50, shift: 0, sway: 1 }, // 3F 창 높이 (오른쪽에서. 여기서 왼쪽 선큰 광장으로 한 방향으로 미끄러져 간다)
   {
     position: [-30, -1.8, 12.7],
+    fixed: true,
     target: [-48, -2, 13.6],
     fov: 60,
     shift: 0,
@@ -93,6 +95,12 @@ const PARALLAX_Y = 0.5;
 const UP = new Vector3(0, 1, 0);
 const READY_FRAMES = 3; // 이만큼 그린 뒤 로딩 화면을 걷는다
 const ANTIALIAS_SAMPLES = 4; // 계단 방지 표본 수 (0이면 가장자리가 톱니처럼 보인다)
+// 손가락으로 쓰는 기기(폰·태블릿). 화면이 촘촘해서 계단 방지가 거의 티가 안 나고 무겁기만 해서 끈다.
+// 빛 번짐도 절반 크기로 계산한다
+const TOUCH =
+  typeof window !== 'undefined' &&
+  window.matchMedia('(pointer: coarse)').matches;
+const BLOOM_SCALE = TOUCH ? 0.5 : 1;
 const SETTLED = 0.01; // 카메라가 목표에 이만큼 가까워지면 다시 그리기를 멈춘다
 const PROJECTION_SHIFT_Y = 9; // 원근 투영 행렬에서 화면 세로 치우침이 들어가는 칸 번호
 const FIRST_UNDERGROUND_STOP = 3; // CAMERA_STOPS에서 처음으로 땅 밑에 있는 구간 (B1)
@@ -108,6 +116,15 @@ const MAX_FRAME = 0.25; // 화면이 오래 멈췄다가 다시 그릴 때 한 �
 // 이보다 긴 구간(m)은 천천히 따라가서, 긴 구간을 너무 빨리 지나가지 않게 한다 (길이 비의 제곱근만큼)
 const PACE_LENGTH = 22;
 const RAIL_SAMPLES = 2000; // 길 길이를 잴 때 나누는 수
+// 세로 화면 구도: 카메라는 세로 시야각을 기준으로 잡혀서, 폰 세로 화면에서는 좌우가 확 좁아진다
+// (같은 설정으로 PC 가로 화면은 좌우 79°, 폰 세로는 24°). 화면이 세로로 길수록 바라보는 곳에서
+// 뒤로 물러나고 시야각을 넓혀 건물 전체가 들어오게 한다
+const WIDE_ASPECT = 1; // 이보다 넓은 화면은 그대로
+const TALL_ASPECT = 0.46; // 폰 세로 화면 (이때 가장 많이 물러난다)
+const TALL_PULL = 0.75; // 가장 세로일 때 바라보는 곳까지 거리를 이만큼 더 늘린다 (1.75배)
+const TALL_WIDEN = 14; // 가장 세로일 때 시야각을 이만큼(도) 넓힌다
+// 가장 세로일 때 렌즈 시프트를 이만큼 덜 쓴다. 세로 화면은 위아래가 넉넉해서 그대로 두면 하늘만 커지고 건물이 바닥에 깔린다
+const TALL_SHIFT_CUT = 0.6;
 // 화면 픽셀 배율 상한. 고해상도 화면(2~3배)에서도 1.5배까지만 그려서 폰 부담을 줄인다
 const MAX_PIXEL_RATIO: [number, number] = [1, 1.5];
 // #endregion
@@ -137,21 +154,39 @@ const UNDER_FOG = { color: '#26232C', near: 1, far: 18 };
  * - stopAt: 각 자리가 길 전체 길이의 몇 % 지점인지 (0~1)
  * - segment: 자리와 다음 자리 사이 길 길이(m)
  */
-const RAIL = (() => {
+/** 자리 하나를 화면 비율에 맞춘다 (tall: 0 = 가로 화면, 1 = 폰 세로 화면) */
+function framed(i: number, tall: number) {
+  const stop = CAMERA_STOPS[i];
+  if (stop.fixed || tall === 0) return stop;
+  const [tx, ty, tz] = stop.target;
+  const pull = 1 + TALL_PULL * tall;
+  return {
+    ...stop,
+    position: stop.position.map(
+      (p, k) => [tx, ty, tz][k] + (p - [tx, ty, tz][k]) * pull,
+    ) as Vec,
+    fov: stop.fov + TALL_WIDEN * tall,
+    shift: stop.shift * (1 - TALL_SHIFT_CUT * tall),
+  };
+}
+
+/** 화면 비율(tall)에 맞춘 카메라 길 */
+function buildRail(tall: number) {
   const points: Vector3[] = [];
   const looks: Vector3[] = [];
   const stopIndex: number[] = [];
-  for (const stop of CAMERA_STOPS) {
+  CAMERA_STOPS.forEach((original, i) => {
+    const stop = framed(i, tall);
     // 지나가는 점에서는 그 자리가 바라보는 곳을 미리(나중까지) 본다
     const add = (p: Vec) => {
       points.push(new Vector3(...p));
       looks.push(new Vector3(...stop.target));
     };
-    stop.approach?.forEach(add);
+    original.approach?.forEach(add);
     stopIndex.push(points.length);
     add(stop.position);
-    stop.retreat?.forEach(add);
-  }
+    original.retreat?.forEach(add);
+  });
   // centripetal: 점 사이가 들쭉날쭉해도 곡선이 고리를 만들거나 크게 튀어 나가지 않는다
   const path = new CatmullRomCurve3(points, false, 'centripetal');
   const look = new CatmullRomCurve3(looks, false, 'centripetal');
@@ -163,8 +198,9 @@ const RAIL = (() => {
       lengths[Math.round((k / (points.length - 1)) * RAIL_SAMPLES)] / total,
   );
   const segment = stopAt.slice(1).map((u, i) => (u - stopAt[i]) * total);
-  return { path, look, stopAt, segment, total };
-})();
+  return { tall, path, look, stopAt, segment, total };
+}
+type Rail = ReturnType<typeof buildRail>;
 
 interface ScrollCameraProps {
   onStop: (stop: number) => void;
@@ -202,6 +238,7 @@ function ScrollCamera({
   // 길 위 진행률(at, 0 = 정문, 1 = 8F, ...)과 그 빠르기(speed). 스크롤 위치를 스프링처럼 따라간다
   const rail = useRef<{ at: number; speed: number } | null>(null);
   const lastStop = useRef(-1);
+  const track = useRef<Rail | null>(null);
   const lastArrive = useRef<number | null>(-1);
   const lastIndoors = useRef<boolean | null>(null);
   const lastCurtain = useRef(0);
@@ -231,9 +268,21 @@ function ScrollCamera({
     };
   }, [invalidate]);
 
-  useFrame(({ camera, pointer, gl, scene }, dt) => {
+  useFrame(({ camera, pointer, gl, scene, size }, dt) => {
     const last = CAMERA_STOPS.length - 1;
     const t = Math.min(Math.max(window.scrollY / window.innerHeight, 0), last);
+
+    // 화면 비율에 맞춘 카메라 길 (비율이 0.1 단위로 바뀔 때만 다시 만든다)
+    const aspect = size.width / size.height;
+    const tall =
+      Math.round(
+        Math.min(
+          Math.max((WIDE_ASPECT - aspect) / (WIDE_ASPECT - TALL_ASPECT), 0),
+          1,
+        ) * 10,
+      ) / 10;
+    if (track.current?.tall !== tall) track.current = buildRail(tall);
+    const RAIL = track.current;
 
     // 달리 트랙처럼: 카메라는 늘 정해진 길 위에 있고, 길 위 진행률(rail)만 스크롤(t)을 천천히 따라간다.
     // 카메라 위치를 늦게 따라가게 하면 곡선이나 꺾인 길에서 지름길로 질러가 벽을 뚫는다
@@ -258,8 +307,8 @@ function ScrollCamera({
     const r = s.at;
     const i = Math.min(Math.floor(r), last - 1);
     const k = r - i; // 지금 구간에서 간 만큼 (0~1)
-    const a = CAMERA_STOPS[i];
-    const b = CAMERA_STOPS[i + 1];
+    const a = framed(i, tall);
+    const b = framed(i + 1, tall);
 
     // 길 전체에서 몇 % 지점인지로 바꿔서 곡선 위 자리와 바라보는 곳을 구한다
     const u = RAIL.stopAt[i] + (RAIL.stopAt[i + 1] - RAIL.stopAt[i]) * k;
@@ -361,6 +410,11 @@ function ScrollCamera({
     if (stop !== lastStop.current) {
       lastStop.current = stop;
       onStop(stop);
+    }
+    if (frames.current === 0) {
+      // 장면의 모든 재질 셰이더를 로딩 화면 동안 미리 준비한다. 안 하면 지하처럼 처음 보는 장면에
+      // 들어가는 순간 폰이 그 자리에서 셰이더를 만드느라 멈칫한다
+      gl.compile(scene, camera);
     }
     if (frames.current < READY_FRAMES) {
       // 묶어 그리는 물체들이 자리를 잡는 처음 몇 장 동안만 그림자를 다시 계산한다
@@ -488,9 +542,10 @@ export function Exterior({
 
       {/* 빛 번짐만 남긴다. 화면 가장자리 어둡게는 CSS(App)로 한다.
           계단 방지(MSAA)는 화면이 바뀔 때만 그리므로 켜 둬도 부담이 작다 */}
-      <EffectComposer multisampling={ANTIALIAS_SAMPLES}>
+      <EffectComposer multisampling={TOUCH ? 0 : ANTIALIAS_SAMPLES}>
         <Bloom
           mipmapBlur
+          resolutionScale={BLOOM_SCALE}
           intensity={1.1}
           luminanceThreshold={0.9}
           luminanceSmoothing={0.2}
