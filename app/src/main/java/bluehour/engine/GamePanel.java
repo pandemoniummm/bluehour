@@ -30,6 +30,8 @@ public class GamePanel extends JPanel {
 
     private static final int FRAME_MS = 16; // 타이머 간격: 목표 약 60fps
     private static final double MAX_DT = 0.05; // 한 프레임 최대 0.05초(벽 뚫기 방지)
+    // 카드키로 잠긴 문을 열 때: 삑삑(0.4초쯤) 다음 잠깐 쉬고 문 소리. 동시에 나면 겹쳐서 뭉개진다
+    private static final int UNLOCK_DOOR_DELAY_MS = 650;
     // System.nanoTime()의 나노초를 초로 바꾸는 값. .0이 있어야 정수 나눗셈(소수점 버림)이 안 된다
     private static final double NANOS_PER_SECOND = 1_000_000_000.0;
 
@@ -81,6 +83,8 @@ public class GamePanel extends JPanel {
     private int lastDoorsOpened;
     private int lastDoorsUnlocked;
     private String lastClueId;
+    // 카드키 삑 뒤에 문 소리를 한 번만 늦게 내는 타이머 (setRepeats(false)라 한 번 울리고 끝)
+    private final Timer unlockDoorTimer;
     // #endregion
 
     // #region 게임 루프
@@ -142,6 +146,8 @@ public class GamePanel extends JPanel {
 
         // FRAME_MS마다 tick()을 부른다. ActionListener는 메서드가 하나라 람다로 짧게 쓴다
         timer = new Timer(FRAME_MS, e -> tick());
+        unlockDoorTimer = new Timer(UNLOCK_DOOR_DELAY_MS, e -> doorSound.play());
+        unlockDoorTimer.setRepeats(false);
     }
 
     /** 루프 시작. 창이 화면에 뜬 다음에 부른다 (포커스 요청은 창이 보여야 먹힌다) */
@@ -198,10 +204,11 @@ public class GamePanel extends JPanel {
             elevatorSound.play(); // 층이 바뀜 = 엘리베이터를 탔다
         }
         if (world.getDoorsUnlocked() > lastDoorsUnlocked) {
-            keycardSound.play(); // 카드키로 잠긴 문을 열었다 (문 소리와 같이 난다)
-        }
-        if (world.getDoorsOpened() > lastDoorsOpened) {
-            doorSound.play();
+            // 카드키로 잠긴 문을 열었다: 삑삑 먼저, 문 소리는 UNLOCK_DOOR_DELAY_MS 뒤에
+            keycardSound.play();
+            unlockDoorTimer.restart();
+        } else if (world.getDoorsOpened() > lastDoorsOpened) {
+            doorSound.play(); // 일반 문은 바로 (잠긴 문도 열린 문 수가 늘어서 else로 나눈다)
         }
         // 단서가 없다가 생긴 순간만. 열려 있는 동안 매 프레임 울리지 않게 이전 값이 null인지 본다
         if (lastClueId == null && world.getOpenClueId() != null) {

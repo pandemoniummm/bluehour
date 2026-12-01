@@ -5,7 +5,7 @@
 
 ambient_building.wav | https://freesound.org/people/richwise/sounds/456207/ | CC0 | richwise | 아래 yawfle 소리와 섞어 30초로
 ambient_building.wav | https://freesound.org/people/yawfle/sounds/19849/ | CC0 | yawfle | 위 richwise 소리와 섞음
-door_open.wav | https://freesound.org/people/pagancow/sounds/15419/ | CC0 | pagancow | 끝에 짧은 페이드
+door_open.wav | https://freesound.org/people/pagancow/sounds/15419/ | CC0 | pagancow | 앞 무음 0.42초 자르고 끝에 짧은 페이드
 keycard_beep.wav | https://freesound.org/people/IENBA/sounds/828202/ | CC0 | IENBA | 삑 두 번만 남기고 사이 간격 줄임, 10dB 키움
 elevator_ding.wav | https://freesound.org/people/tonmayster/sounds/685111/ | CC0 | tonmayster | 음을 올리고(약 1.15배) 낡은 스피커처럼 찌그러뜨림
 paper_rustle.wav | https://freesound.org/people/Valenspire/sounds/699356/ | CC0 | Valenspire | 끝에 짧은 페이드
